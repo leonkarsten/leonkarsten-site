@@ -150,6 +150,12 @@ Nothing personal: interests, facts, instructions, coaching, experiences only.
 - **Editorial rule added 21 Nov 2026** (see `CLAUDE.md` ground rules): practical, business, lessons and
   interests only; anything too close for comfort stays off. Apply the test there before drafting any
   new post or guide. Do not commit stray drafts from `src/content/` without Leon's say-so.
+- **Home page: featured game band, 29 Nov 2026.** Sits directly under the featured tool in
+  `src/pages/index.astro` as `<section class="arcade-pick" data-theme="night">`: card picture left,
+  copy right (mirror of the tool band), the night stripe as its top border, buttons "Play <name>" and
+  "All N games" (N is the games count). Leon chose Sandstorm Express; to feature another game change
+  the slug in `featuredGame` at the top of that file. Colours come from the night theme variables,
+  none inline. Checked at 1280 and 390 wide.
 
 ## Architecture
 

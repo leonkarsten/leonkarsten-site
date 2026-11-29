@@ -13,6 +13,8 @@ const guides = (await getCollection('guides', ({ data }) => !data.draft)).sort(
   (a, b) => b.data.updated.valueOf() - a.data.updated.valueOf()
 );
 const featured = tools.find((t) => t.data.slug === 'sankey-studio') ?? tools[0];
+// The cabinet shown on the home page. Change the slug to feature another game.
+const featuredGame = games.find((g) => g.data.slug === 'sandstorm-express') ?? games[0];
 
 const fmt = (d: Date) => d.toLocaleDateString('en-ZA', { year: 'numeric', month: 'short', day: 'numeric' });
 
@@ -89,6 +91,32 @@ const count = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` : 
               </g>
             </svg>
           </a>
+        </div>
+      </section>
+    )
+  }
+
+  {
+    featuredGame && (
+      <section class="arcade-pick" data-theme="night">
+        <div class="wrap arcade-pick-inner">
+          <a class="arcade-pick-art" href={featuredGame.data.app} aria-label={`Play ${featuredGame.data.name}`}>
+            {featuredGame.data.image && (
+              <img src={featuredGame.data.image} alt="" width="960" height="720" loading="lazy" decoding="async" />
+            )}
+          </a>
+          <div class="arcade-pick-copy">
+            <span class="tag arcade-pick-tag">Featured game</span>
+            <h2>{featuredGame.data.name}</h2>
+            <p>{featuredGame.data.summary}</p>
+            {featuredGame.data.tags.length > 0 && (
+              <p class="arcade-pick-tags">{featuredGame.data.tags.join(' · ')}</p>
+            )}
+            <div class="actions">
+              <a class="btn" href={featuredGame.data.app}>Play {featuredGame.data.name}</a>
+              <a class="btn btn--ghost" href="/games/">All {games.length} games</a>
+            </div>
+          </div>
         </div>
       </section>
     )
@@ -228,6 +256,56 @@ const count = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` : 
     border: 6px solid var(--navy-deep);
   }
   .featured-art svg { width: 88%; }
+
+  .arcade-pick {
+    background: var(--paper);
+    color: var(--ink);
+    border-top: 6px solid;
+    border-image: var(--stripe-rule) 1;
+  }
+  .arcade-pick-inner {
+    padding-top: 64px;
+    padding-bottom: 64px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 40px;
+  }
+  .arcade-pick-copy {
+    flex: 1 1 380px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .arcade-pick-tag {
+    align-self: flex-start;
+    background: var(--red);
+  }
+  .arcade-pick h2 { font-size: clamp(32px, 4vw, 44px); }
+  .arcade-pick p {
+    margin: 0;
+    color: var(--ink-soft);
+    max-width: 480px;
+  }
+  .arcade-pick .arcade-pick-tags {
+    font-size: 14px;
+    color: var(--ink-faint);
+  }
+  .arcade-pick-art {
+    flex: 1 1 420px;
+    min-width: 0;
+    display: block;
+    border-radius: var(--radius);
+    border: 6px solid var(--line);
+    overflow: hidden;
+    background: var(--navy-deep);
+  }
+  .arcade-pick-art img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
 
   .latest {
     padding-top: 64px;
