@@ -134,8 +134,11 @@ Nothing personal: interests, facts, instructions, coaching, experiences only.
   `.\scripts\import-money-matters.ps1 -Build`. The two apps link to each other by relative path
   (`../finance-studio/`, `../money-matters/`), so both must stay under `/apps/`. Money Matters
   never advises (no "you should"); its South African retirement rules (two-pot, living annuity
-  2.5% to 17.5%) are cited on the tool page and must be rechecked if the law changes. It has a
-  plain wordmark and no tab icon until it has a logo.
+  2.5% to 17.5%) are cited on the tool page and must be rechecked if the law changes. Its logo
+  (v1, 29 Nov: one curve of money across a life, Purple rising and Berry falling) is made by the
+  app repo's `npm run brand -- --site <this repo>/public/icons`, which writes both apps' icons. Its
+  tab icon `public/icons/money-matters.svg` keeps a `prefers-color-scheme` style that turns it
+  white on dark browsers; `money-matters-32.png` is the fallback (white on a purple tile).
 - **Commit identity (27 Nov 2026):** this repo now commits as `Leon Karsten
   <351024562+leonkarsten@users.noreply.github.com>` (local git config). Before that, 131 commits were
   authored as the business address, because only the global config was set; they stay as they are.
