@@ -3,7 +3,7 @@
   "slug": "finance-studio",
   "summary": "Finance calculators that show their working: loans, savings, annuities, share values, the cost of capital and project decisions. Every answer comes with the Excel formula that gives the same number. Everything runs in your browser.",
   "app": "/apps/finance-studio/",
-  "updated": "2026-11-27",
+  "updated": "2026-11-29",
   "tags": [
     "finance",
     "excel",

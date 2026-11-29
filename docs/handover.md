@@ -127,6 +127,15 @@ Nothing personal: interests, facts, instructions, coaching, experiences only.
   a phone the panel first. Two Sankey pairings were too faint for text, so the text there takes a
   deeper blue: noted in the app's `src/palette.js`. Sankey Studio itself still has them (its chosen
   chips are white on `#2a78d6`, 4.42:1).
+- **Money Matters (29 Nov 2026)** is imported at `public/apps/money-matters/index.html`, tool page
+  `/tools/money-matters/` from `content/tools/money-matters.json`. Finance Studio's everyday
+  sibling: home loan and retirement questions in plain words, from the visitor's own numbers. It is
+  built in the Finance Studio repo (`npm run build:money`, `dist-money/money.html`) and imported with
+  `.\scripts\import-money-matters.ps1 -Build`. The two apps link to each other by relative path
+  (`../finance-studio/`, `../money-matters/`), so both must stay under `/apps/`. Money Matters
+  never advises (no "you should"); its South African retirement rules (two-pot, living annuity
+  2.5% to 17.5%) are cited on the tool page and must be rechecked if the law changes. It has a
+  plain wordmark and no tab icon until it has a logo.
 - **Commit identity (27 Nov 2026):** this repo now commits as `Leon Karsten
   <351024562+leonkarsten@users.noreply.github.com>` (local git config). Before that, 131 commits were
   authored as the business address, because only the global config was set; they stay as they are.

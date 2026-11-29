@@ -1,0 +1,61 @@
+{
+  "name": "Money Matters",
+  "slug": "money-matters",
+  "summary": "Everyday questions about your home loan and your retirement, answered in plain words from your own numbers: when your bond is paid off, what a lump sum saves, whether you will have enough, and how long your money will last. Everything runs in your browser.",
+  "app": "/apps/money-matters/",
+  "updated": "2026-11-29",
+  "tags": [
+    "finance",
+    "home loan",
+    "retirement"
+  ],
+  "steps": [
+    "Open the tool and pick a question about your home loan or your retirement.",
+    "Type the numbers from your bond or fund statement in the panel. Each box says where to find its number. A rate typed as 11 means 11%.",
+    "Read the answer in a sentence, then the chart, and what the answer assumes.",
+    "Change one number at a time to see what moves the answer most."
+  ],
+  "modules": [
+    {
+      "group": "My home loan",
+      "items": [
+        { "name": "When will my bond be paid off?", "line": "The month it is paid off, and the interest still to come." },
+        { "name": "What if I pay in a lump sum?", "line": "Once or every year: the time and interest it saves." },
+        { "name": "What if I pay more each month?", "line": "A little extra, or a raise in the payment every year." },
+        { "name": "What if I do both?", "line": "Together, and what each part saves on its own." },
+        { "name": "What if the interest rate changes?", "line": "Your new payment, and what keeping it the same does." }
+      ]
+    },
+    {
+      "group": "My retirement",
+      "items": [
+        { "name": "Will I have enough to retire?", "line": "What your saving grows to, and whether it can pay the income you want." },
+        { "name": "How much can I take in cash?", "line": "The most you can take when you retire, by the two-pot rules." },
+        { "name": "How long will my money last?", "line": "How long a living annuity keeps up with inflation, or how much you can draw." },
+        { "name": "Why do my advisers’ figures differ?", "line": "Two advisers side by side, and which assumption makes the difference." }
+      ]
+    }
+  ],
+  "privacy": "Money Matters runs entirely in your browser. Nothing you type is sent anywhere, and your last numbers are kept in your own browser only. The address bar carries the numbers too, so a copied link opens them: share it only where they may be seen.",
+  "disclaimer": "Money Matters works out what your own numbers add up to. It is not financial advice: for that, speak to an authorised financial adviser.",
+  "references": [
+    {
+      "authors": "Association for Savings and Investment South Africa. (2025, August 20).",
+      "title": "Living annuity drawdown rate average drops below 6% for the first time since 2011",
+      "publisher": "ASISA.",
+      "url": "https://www.asisa.org.za/media-releases/living-annuity-drawdown-rate-average-drops-below-6-for-the-first-time-since-2011/"
+    },
+    {
+      "authors": "National Treasury. (2024).",
+      "title": "Two-pot retirement system: Frequently asked questions (updated August 2024)",
+      "publisher": "Republic of South Africa.",
+      "url": "https://archive.treasury.gov.za/comm_media/press/2024/2024%20Two-pot%20System%20Updated%20%20FAQ%20August%202024.pdf"
+    },
+    {
+      "authors": "South African Revenue Service. (n.d.).",
+      "title": "Tax directives enhancements and tax implications of the two-pot retirement system",
+      "publisher": "Retrieved November 29, 2026, from",
+      "url": "https://www.sars.gov.za/latest-news/tax-directives-enhancements-and-tax-implications-of-the-two-pot-retirement-system/"
+    }
+  ]
+}
