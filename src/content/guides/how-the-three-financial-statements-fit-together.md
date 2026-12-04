@@ -129,16 +129,18 @@ Both arrive at the same cash generated from operations, R 89 000. The indirect m
 you will usually meet: in a sample of 100 companies the IASB studied, 96 used it (International
 Accounting Standards Board [IASB], 2024a).
 
-IFRS 18 changed IAS 7, the standard for this statement, in two ways that readers will notice:
+IFRS 18 changed IAS 7, the standard for this statement, in two ways that readers will notice. For a
+company whose main business is neither investing nor lending, like Copperpot:
 
-| | Before IFRS 18 | From 2027 (a company without a specified main business activity) |
+| | Before IFRS 18 | From 2027 |
 |---|---|---|
-| The indirect method starts from | a profit figure that varied: in the IASB's sample, mostly profit or loss (47%) or profit before tax (45%) | operating profit |
+| The indirect method starts from | a profit figure that varied | operating profit |
 | Interest paid | operating or financing, the company's choice | financing |
 | Dividends paid | operating or financing | financing |
 | Interest received | operating or investing | investing |
 | Dividends received | operating or investing | investing |
 
+In the IASB's sample, 47% of companies started from profit or loss and 45% from profit before tax.
 Annual reports for years before 2027, and many textbooks, use the older layout, so expect interest
 paid in the operating section and a reconciliation that starts lower down the income statement.
 
