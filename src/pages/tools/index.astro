@@ -2,6 +2,7 @@
 import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import PageHead from '../../components/PageHead.astro';
+import ToolMark from '../../components/ToolMark.astro';
 
 const tools = (await getCollection('tools')).sort((a, b) => a.data.name.localeCompare(b.data.name));
 ---
@@ -17,7 +18,10 @@ const tools = (await getCollection('tools')).sort((a, b) => a.data.name.localeCo
         <article class="card tool">
           <div class="bar" />
           <div class="body">
-            <h2>{t.data.name}</h2>
+            <div class="title">
+              <ToolMark slug={t.data.slug} size={48} />
+              <h2>{t.data.name}</h2>
+            </div>
             <p class="summary">{t.data.summary}</p>
             <div class="meta">
               {t.data.tags.map((tag) => <span class="chip">{tag}</span>)}
@@ -51,6 +55,9 @@ const tools = (await getCollection('tools')).sort((a, b) => a.data.name.localeCo
     gap: 12px;
     padding: 16px 24px 26px;
   }
+  /* Each tool's own mark beside its name (4 Dec 2026), so the tiles tell
+     the tools apart at a glance. */
+  .title { display: flex; align-items: center; gap: 14px; }
   h2 { font-size: 28px; }
   .summary { margin: 0; color: var(--ink-soft); }
   .meta { display: flex; gap: 8px; flex-wrap: wrap; }

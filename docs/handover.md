@@ -120,8 +120,8 @@ Nothing personal: interests, facts, instructions, coaching, experiences only.
   is used in the app header and tab, and `public/icons/finance-studio.svg` + `-32.png` for the tool page,
   all made by the app repo's `npm run brand -- --site <this repo>/public/icons`. The pack's files carry
   C2PA content-credential manifests that name the tool that made them; the brand script drops them
-  (and titles, descriptions, PNG text chunks) so nothing published names an AI tool. The tool page
-  picks the icon from `TOOL_ICONS` in `pages/tools/[slug].astro`. Same day, Leon asked for it to
+  (and titles, descriptions, PNG text chunks) so nothing published names an AI tool. The site finds
+  a tool's icon by its file in `public/icons/` (see "Tool marks" below). Same day, Leon asked for it to
   look like Sankey Studio: its four themes and colours (theme picker in the top bar), the answers in
   a card on the left, a 320px panel on the right with the calculator picker and every input, and on
   a phone the panel first. Two Sankey pairings were too faint for text, so the text there takes a
@@ -156,7 +156,17 @@ Nothing personal: interests, facts, instructions, coaching, experiences only.
   teal column beside a berry and an orange block over two purple rules); only the icon pair came, so
   `public/icons/statement-studio.svg` + `-32.png` are made by the app repo's
   `npm run brand -- --site <this repo>/public/icons`, which drops the files' C2PA manifests. The
-  tool page picks them up from `TOOL_ICONS`. The svg turns its rules white on dark browsers.
+  site finds them by their file. The svg turns its rules white on dark browsers.
+- **Tool marks on the site (4 Dec 2026, Leon: "this distinguishes them"):** each tool's mark sits
+  beside its name on the Tools page tiles (48px), beside the title on its tool page (56px, 40px on
+  a phone), and on a paper tile in the home page's featured band (44px). All come from
+  `src/components/ToolMark.astro`, which reads `public/icons/<slug>.svg`: no file, no mark. It
+  takes out any `prefers-color-scheme: dark` rule, so a mark never turns white on the cream pages
+  (the tab icons keep that rule), and it stops the build if an icon still carries C2PA or names an
+  AI tool. The tool page's tab icon is found the same way (the old `TOOL_ICONS` list is gone).
+  Airbnb's journey has no mark yet: brief for the designer in `docs/airbnb-journey-logo-brief.md`.
+  Its files must not be saved into `public/` (published as is, with their C2PA); they need
+  cleaning first, as the Studios' brand scripts do.
 - **Way back to the site (29 Nov 2026, Leon):** Sankey Studio, Finance Studio and Money Matters start
   their top bar with "← leonkarsten.com" (the arrow alone on a phone), to the tool's own page
   (`/tools/<slug>/`). It shows only when the app is opened from leonkarsten.com (each app's
@@ -256,6 +266,9 @@ the same path collide in Astro.
    Interpretations Committee's December 2026 agenda decision on income from cash and cash
    equivalents first. Later, each with its own plan: the brief's §10 extras (pre-2027 layout,
    print, a second year, Excel download) and phase-2 events.
+8. **Airbnb's journey mark** (4 Dec): Leon passes `docs/airbnb-journey-logo-brief.md` to the
+   designer. When the files come, clean them (no C2PA), write `public/icons/airbnb-journey.svg` +
+   `-32.png`, check the 3:1 contrast in the brief, and the tile, tool page and tab pick it up.
 
 ## Things that bit us (so they don't again)
 

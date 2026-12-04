@@ -1,15 +1,28 @@
 ---
+import ToolMark from './ToolMark.astro';
+
 interface Props {
   eyebrow: string;
   title: string;
   color?: string;
+  /** a tool's slug: its mark sits beside the title (tool pages, 4 Dec 2026) */
+  mark?: string;
 }
-const { eyebrow, title, color = 'var(--red)' } = Astro.props;
+const { eyebrow, title, color = 'var(--red)', mark } = Astro.props;
 ---
 
 <section class="wrap page-head">
   <p class="eyebrow" style={`color: ${color}`}>{eyebrow}</p>
-  <h1>{title}</h1>
+  {
+    mark ? (
+      <div class="title-row">
+        <ToolMark slug={mark} size={56} class="head-mark" />
+        <h1>{title}</h1>
+      </div>
+    ) : (
+      <h1>{title}</h1>
+    )
+  }
   <p class="lede"><slot /></p>
 </section>
 
@@ -22,6 +35,9 @@ const { eyebrow, title, color = 'var(--red)' } = Astro.props;
     gap: 16px;
   }
   h1 { font-size: clamp(36px, 5vw, 52px); max-width: 720px; }
+  /* The mark at the title's own height: 56px on a computer, 40px on a phone. */
+  .title-row { display: flex; align-items: center; gap: clamp(12px, 2vw, 18px); }
+  .title-row :global(.head-mark) { width: clamp(40px, 5.4vw, 56px); height: auto; }
   .lede {
     margin: 0;
     font-size: 18px;

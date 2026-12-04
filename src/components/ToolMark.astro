@@ -1,0 +1,58 @@
+---
+/**
+ * A tool's own mark (Leon, 4 Dec 2026: "this distinguishes them"), drawn from
+ * its tab icon in public/icons/<slug>.svg, which each tool's brand script
+ * writes. Used on the Tools tiles, the tool pages and the home page's
+ * featured band. A tool without an icon file gets nothing.
+ *
+ * Some tab icons turn parts white on a dark browser (prefers-color-scheme).
+ * On the site's cream pages that part would vanish, so the dark rule is taken
+ * out here and the mark always shows its light colours. It is an <img> of a
+ * data: URI, so each mark's own <style> stays inside it and two marks on one
+ * page cannot restyle each other. Decorative: the tool's name sits beside it.
+ *
+ * The build stops if an icon still carries content credentials or names an
+ * AI tool (the brand scripts strip them; this is the backstop).
+ */
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+
+interface Props {
+  slug: string;
+  size?: number;
+  class?: string;
+}
+const { slug, size = 48, class: cls } = Astro.props;
+
+// Remove every @media (prefers-color-scheme: dark) { ... } block, braces balanced.
+function lightOnly(svg: string): string {
+  let s = svg;
+  for (;;) {
+    const at = s.search(/@media\s*\(\s*prefers-color-scheme\s*:\s*dark\s*\)/);
+    if (at < 0) return s;
+    let i = s.indexOf('{', at);
+    let depth = 0;
+    for (; i < s.length; i++) {
+      if (s[i] === '{') depth++;
+      if (s[i] === '}' && --depth === 0) break;
+    }
+    s = s.slice(0, at) + s.slice(i + 1);
+  }
+}
+
+const file = path.join(process.cwd(), 'public', 'icons', `${slug}.svg`);
+let src: string | null = null;
+if (existsSync(file)) {
+  const svg = lightOnly(readFileSync(file, 'utf8'));
+  if (/c2pa|jumbf|claude|anthropic|openai|chatgpt/i.test(svg)) {
+    throw new Error(`public/icons/${slug}.svg still carries content credentials or names an AI tool: run the tool's brand script`);
+  }
+  src = 'data:image/svg+xml,' + encodeURIComponent(svg.replace(/"/g, "'"));
+}
+---
+
+{src && <img class:list={['tool-mark', cls]} src={src} width={size} height={size} alt="" />}
+
+<style>
+  .tool-mark { display: block; flex: none; }
+</style>
