@@ -12,7 +12,7 @@ const { tool } = Astro.props;
 const guides = (await getCollection('guides', ({ data }) => !data.draft && data.tags.includes(tool.data.slug)));
 // A tool's own tab icon, when its brand script has written one into
 // public/icons (npm run brand -- --site <public/icons> in the tool's repo).
-const TOOL_ICONS = ['sankey-studio', 'finance-studio', 'money-matters'];
+const TOOL_ICONS = ['sankey-studio', 'finance-studio', 'money-matters', 'statement-studio'];
 const icon = TOOL_ICONS.includes(tool.data.slug) ? tool.data.slug : undefined;
 ---
 

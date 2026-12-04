@@ -152,8 +152,11 @@ Nothing personal: interests, facts, instructions, coaching, experiences only.
   on 4 Dec against the IASB's free Effects Analysis (April 2024: categories p. 16, the IAS 7 table
   p. 26, starting points p. 37); the standards' own text is behind an IFRS subscription. An IFRS
   Interpretations Committee agenda decision on classifying income from cash and cash equivalents
-  goes to the IASB in December 2026: read it before the guide goes live. No logo yet (a plain
-  wordmark and tab mark; no `TOOL_ICONS` entry).
+  goes to the IASB in December 2026: read it before the guide goes live. Logo by Fable (4 Dec: a
+  teal column beside a berry and an orange block over two purple rules); only the icon pair came, so
+  `public/icons/statement-studio.svg` + `-32.png` are made by the app repo's
+  `npm run brand -- --site <this repo>/public/icons`, which drops the files' C2PA manifests. The
+  tool page picks them up from `TOOL_ICONS`. The svg turns its rules white on dark browsers.
 - **Way back to the site (29 Nov 2026, Leon):** Sankey Studio, Finance Studio and Money Matters start
   their top bar with "← leonkarsten.com" (the arrow alone on a phone), to the tool's own page
   (`/tools/<slug>/`). It shows only when the app is opened from leonkarsten.com (each app's
@@ -252,7 +255,7 @@ the same path collide in Astro.
 7. **Statement Studio** (4 Dec): Leon to read the draft guide and set `draft: false`; check the IFRS
    Interpretations Committee's December 2026 agenda decision on income from cash and cash
    equivalents first. Later, each with its own plan: the brief's §10 extras (pre-2027 layout,
-   print, a second year, Excel download) and phase-2 events; a logo.
+   print, a second year, Excel download) and phase-2 events.
 
 ## Things that bit us (so they don't again)
 
