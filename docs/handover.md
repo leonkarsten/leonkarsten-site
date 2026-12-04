@@ -163,15 +163,21 @@ Nothing personal: interests, facts, instructions, coaching, experiences only.
   `src/components/ToolMark.astro`, which reads `public/icons/<slug>.svg`: no file, no mark. It
   takes out any `prefers-color-scheme: dark` rule, so a mark never turns white on the cream pages
   (the tab icons keep that rule), and it stops the build if an icon still carries C2PA or names an
-  AI tool. The tool page's tab icon is found the same way (the old `TOOL_ICONS` list is gone).
-  Airbnb's journey has no mark yet: brief for the designer in `docs/airbnb-journey-logo-brief.md`.
-  Its files must not be saved into `public/` (published as is, with their C2PA); they need
-  cleaning first, as the Studios' brand scripts do.
+  AI tool. The tool page's tab icon is found the same way (the old `TOOL_ICONS` list is gone). A
+  new mark's files must never be saved straight into `public/` (published as is, with their C2PA);
+  they are cleaned first, as the Studios' brand scripts do.
+- **Tools page order and Airbnb's journey (4 Dec 2026, Leon):** the Tools page lists Sankey Studio,
+  Statement Studio, Finance Studio, Money Matters, in that order (`ORDER` in
+  `src/pages/tools/index.astro`; a tool not in it comes after, by name). Airbnb's journey is NOT a
+  tool: "a tool to go with the writing, not really a tool that people can use for everyday
+  things". It has no catalogue entry and no tool page; it lives at `/apps/airbnb-journey/` (built in
+  this repo, no other source), reached only from the guide *Design thinking, the short version*,
+  and its "←" link goes back to that guide.
 - **Way back to the site (29 Nov 2026, Leon):** Sankey Studio, Finance Studio and Money Matters start
   their top bar with "← leonkarsten.com" (the arrow alone on a phone), to the tool's own page
   (`/tools/<slug>/`). It shows only when the app is opened from leonkarsten.com (each app's
   `src/site.js` checks the address), so the team's SharePoint copy of Sankey Studio and any copy on
-  a computer look as before. Airbnb's journey already had "← About this timeline".
+  a computer look as before. Airbnb's journey's "←" goes to its guide (see above).
 - **Commit identity (27 Nov 2026):** this repo now commits as `Leon Karsten
   <351024562+leonkarsten@users.noreply.github.com>` (local git config). Before that, 131 commits were
   authored as the business address, because only the global config was set; they stay as they are.
@@ -266,9 +272,6 @@ the same path collide in Astro.
    Interpretations Committee's December 2026 agenda decision on income from cash and cash
    equivalents first. Later, each with its own plan: the brief's §10 extras (pre-2027 layout,
    print, a second year, Excel download) and phase-2 events.
-8. **Airbnb's journey mark** (4 Dec): Leon passes `docs/airbnb-journey-logo-brief.md` to the
-   designer. When the files come, clean them (no C2PA), write `public/icons/airbnb-journey.svg` +
-   `-32.png`, check the 3:1 contrast in the brief, and the tile, tool page and tab pick it up.
 
 ## Things that bit us (so they don't again)
 

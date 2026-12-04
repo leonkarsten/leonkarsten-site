@@ -125,7 +125,7 @@ And "why?", asked five times, gets you most of the way to Define on its own.
 
 ## See it over seventeen years
 
-Theory is one thing. To see what it looks like in a company that has run on it since day one, I mapped every Airbnb launch from 2007 to 2024 and tagged each by the kind of innovation it was and what triggered it. It's a [filterable timeline under Tools](/tools/airbnb-journey/). The pattern is clearer than any definition.
+Theory is one thing. To see what it looks like in a company that has run on it since day one, I mapped every Airbnb launch from 2007 to 2024 and tagged each by the kind of innovation it was and what triggered it. It's a [filterable timeline](/apps/airbnb-journey/). The pattern is clearer than any definition.
 
 ## References
 

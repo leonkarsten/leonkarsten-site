@@ -4,7 +4,13 @@ import Base from '../../layouts/Base.astro';
 import PageHead from '../../components/PageHead.astro';
 import ToolMark from '../../components/ToolMark.astro';
 
-const tools = (await getCollection('tools')).sort((a, b) => a.data.name.localeCompare(b.data.name));
+// The order Leon chose (4 Dec 2026). A tool not in this list comes after
+// these, by name.
+const ORDER = ['sankey-studio', 'statement-studio', 'finance-studio', 'money-matters'];
+const rank = (slug: string) => (ORDER.includes(slug) ? ORDER.indexOf(slug) : ORDER.length);
+const tools = (await getCollection('tools')).sort(
+  (a, b) => rank(a.data.slug) - rank(b.data.slug) || a.data.name.localeCompare(b.data.name)
+);
 ---
 
 <Base title="Tools" section="tools" description="Small browser apps that do one job well. Nothing is uploaded; everything runs on your machine.">
