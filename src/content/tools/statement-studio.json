@@ -1,0 +1,65 @@
+{
+  "name": "Statement Studio",
+  "slug": "statement-studio",
+  "summary": "The balance sheet, the income statement and the cash flow statement, linked. Record a business’s events one at a time and watch all three change together, laid out the IFRS 18 way. Everything runs in your browser.",
+  "app": "/apps/statement-studio/",
+  "updated": "2026-12-04",
+  "tags": [
+    "accounting",
+    "finance",
+    "IFRS 18"
+  ],
+  "steps": [
+    "Open the tool and press Next to walk through a year of Copperpot Roasters, an invented coffee roaster, one event at a time.",
+    "After each event, read why the statements moved, and see the changed lines marked in all three.",
+    "Keep an eye on the two checks at the top: assets equal liabilities plus equity, and the cash flow statement ends at the balance sheet’s cash.",
+    "Switch to Explore to record any event you like, from Copperpot’s opening balances or from an empty company."
+  ],
+  "modules": [
+    {
+      "group": "Two ways in",
+      "items": [
+        { "name": "Walk through a year", "line": "Copperpot’s year in 22 steps, with a note at each one." },
+        { "name": "Explore on your own", "line": "Any of 22 business events, in any order, with a reason when one cannot happen." }
+      ]
+    },
+    {
+      "group": "What you see",
+      "items": [
+        { "name": "The three statements", "line": "Side by side, the changed lines marked, the links between them lettered." },
+        { "name": "Profit is not cash", "line": "Profit and operating cash side by side, and what separates them." },
+        { "name": "Retained earnings bridge", "line": "Opening, plus profit, less dividends: the balance sheet’s figure." }
+      ]
+    },
+    {
+      "group": "Switches and links",
+      "items": [
+        { "name": "Debits and credits", "line": "The journal entry behind every event." },
+        { "name": "Direct or indirect", "line": "Two ways to the same cash generated from operations." },
+        { "name": "Sankey Studio and Finance Studio", "line": "The income statement as a flow diagram; return on equity from these figures." }
+      ]
+    }
+  ],
+  "privacy": "Statement Studio runs entirely in your browser. Nothing you type is sent anywhere, and your last session is kept in your own browser only. The address bar carries the events you record, so a copied link opens them.",
+  "disclaimer": "A simplified learning tool, not accounting or financial advice. Real statements carry notes, more line items and judgement calls.",
+  "references": [
+    {
+      "authors": "International Accounting Standards Board. (2024a).",
+      "title": "Effects analysis: IFRS 18 Presentation and Disclosure in Financial Statements",
+      "publisher": "IFRS Foundation.",
+      "url": "https://www.ifrs.org/content/dam/ifrs/publications/amendments/english/2024/effect-analysis-ifrs18-april2024.pdf"
+    },
+    {
+      "authors": "International Accounting Standards Board. (2024b).",
+      "title": "IAS 7 Statement of Cash Flows",
+      "publisher": "IFRS Foundation.",
+      "url": "https://www.ifrs.org/issued-standards/list-of-standards/ias-7-statement-of-cash-flows/"
+    },
+    {
+      "authors": "International Accounting Standards Board. (2024c).",
+      "title": "IFRS 18 Presentation and Disclosure in Financial Statements",
+      "publisher": "IFRS Foundation.",
+      "url": "https://www.ifrs.org/issued-standards/list-of-standards/ifrs-18-presentation-and-disclosure-in-financial-statements/"
+    }
+  ]
+}

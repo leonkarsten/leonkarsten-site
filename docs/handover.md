@@ -1,6 +1,6 @@
 # leonkarsten.com — handover
 
-Last updated: 2026-11-27. Keep this file current: it is the shared state between
+Last updated: 2026-12-04. Keep this file current: it is the shared state between
 Claude (chat), Claude Code and Leon.
 
 ## What it is
@@ -139,6 +139,21 @@ Nothing personal: interests, facts, instructions, coaching, experiences only.
   app repo's `npm run brand -- --site <this repo>/public/icons`, which writes both apps' icons. Its
   tab icon `public/icons/money-matters.svg` keeps a `prefers-color-scheme` style that turns it
   white on dark browsers; `money-matters-32.png` is the fallback (white on a purple tile).
+- **Statement Studio (4 Dec 2026)** is imported at `public/apps/statement-studio/index.html`, tool
+  page `/tools/statement-studio/` from `content/tools/statement-studio.json`. The three financial
+  statements, linked, the IFRS 18 way: record a business's events and watch the balance sheet,
+  income statement and cash flow statement change together, on one invented company (Copperpot
+  Roasters). Source repo `C:\Users\leon\Documents\statement-studio` (its brief is in that repo's
+  `docs/`, never in this public repo); import with `.\scripts\import-statement-studio.ps1 -Build`.
+  Deliberately separate from Finance Studio; the two cross-link by absolute `/apps/...` paths. Its
+  guide, `content/guides/how-the-three-financial-statements-fit-together.md`, is `draft: true`
+  until Leon has read it; it carries the tag `statement-studio`, so the tool page lists it as soon as
+  it is published (until then the tool page says "No guides yet"). The IFRS 18 points were checked
+  on 4 Dec against the IASB's free Effects Analysis (April 2024: categories p. 16, the IAS 7 table
+  p. 26, starting points p. 37); the standards' own text is behind an IFRS subscription. An IFRS
+  Interpretations Committee agenda decision on classifying income from cash and cash equivalents
+  goes to the IASB in December 2026: read it before the guide goes live. No logo yet (a plain
+  wordmark and tab mark; no `TOOL_ICONS` entry).
 - **Way back to the site (29 Nov 2026, Leon):** Sankey Studio, Finance Studio and Money Matters start
   their top bar with "← leonkarsten.com" (the arrow alone on a phone), to the tool's own page
   (`/tools/<slug>/`). It shows only when the app is opened from leonkarsten.com (each app's
@@ -234,6 +249,10 @@ the same path collide in Astro.
    The "How these are made" box links to Writing, which has no build notes yet.
 6. Optional: raise DNS TTLs from 600 to 3600 once everything is stable; add a privacy-respecting
    page counter (Plausible or GoatCounter), never Google Analytics.
+7. **Statement Studio** (4 Dec): Leon to read the draft guide and set `draft: false`; check the IFRS
+   Interpretations Committee's December 2026 agenda decision on income from cash and cash
+   equivalents first. Later, each with its own plan: the brief's §10 extras (pre-2027 layout,
+   print, a second year, Excel download) and phase-2 events; a logo.
 
 ## Things that bit us (so they don't again)
 
