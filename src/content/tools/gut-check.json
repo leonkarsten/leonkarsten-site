@@ -1,0 +1,47 @@
+{
+  "name": "Gut Check",
+  "slug": "gut-check",
+  "summary": "For the moment someone in a decision meeting says “this doesn’t feel right”. Walk the feeling through the six I-TRACE+ steps, turn it into quick tests, and let a few plain rules say what it may do: pause a decision, never approve one on its own. Prints as a one-page run sheet. Everything runs in your browser.",
+  "app": "/apps/gut-check/",
+  "updated": "2026-12-12",
+  "tags": [
+    "decision-making",
+    "meetings",
+    "I-TRACE+"
+  ],
+  "steps": [
+    "Press “Walk through the example” to see a finished sheet: Copperpot Roasters, an invented coffee roaster, deciding whether to switch all its coffees to a new bag at once.",
+    "Start your own with New. Write the gut feeling down word for word, then the options and roughly what each puts at risk.",
+    "Work through Test, Retrieve, Anchor, Check and Evidence. The panel on the right shows, as you go, what the rules suggest for each option and what is still missing.",
+    "Decide in the room, then print the one-page sheet or copy it as Markdown for the minutes.",
+    "When you know how it turned out, record the outcome and save the sheet to the register. Over time it scores how well your probabilities matched what happened."
+  ],
+  "modules": [
+    {
+      "group": "The six steps",
+      "items": [
+        { "name": "Identify and Test", "line": "The feeling in their words, then a pass-or-fail gate: real cues, proven expertise, quick feedback." },
+        { "name": "Retrieve and Anchor", "line": "What the feeling is made of, turned into 48-hour tests; and how similar decisions actually went." },
+        { "name": "Check and Evidence", "line": "Biases, confounds and where the feeling comes from; then each test before and after, on five fixed bands." }
+      ]
+    },
+    {
+      "group": "The rules, live",
+      "items": [
+        { "name": "Pause, proceed or pilot", "line": "A suggestion for each option, with the reasons and what is still missing." },
+        { "name": "Value at risk", "line": "A rough money figure that sets how much evidence an option needs." },
+        { "name": "Raising the bar", "line": "Tiredness, a weak comparison or a feeling from the wrong source asks more of the evidence." }
+      ]
+    },
+    {
+      "group": "Afterwards",
+      "items": [
+        { "name": "One-page run sheet", "line": "Prints on one A4 page, or copies as Markdown for the minutes." },
+        { "name": "Register and score", "line": "Saved decisions, scored against what happened, by person and by quarter." },
+        { "name": "A link that holds it", "line": "The address carries the whole sheet, so a copied link opens it." }
+      ]
+    }
+  ],
+  "privacy": "Gut Check runs entirely in your browser. Nothing you type is sent anywhere. Your current sheet and the register are kept in this browser only; export the register to keep a copy. The address bar carries the current sheet, so think before you share a link to a sensitive decision.",
+  "disclaimer": "A thinking aid for decision meetings. It doesn’t make the decision, and it isn’t financial, legal or safety advice."
+}

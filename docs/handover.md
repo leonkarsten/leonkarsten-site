@@ -1,6 +1,6 @@
 # leonkarsten.com — handover
 
-Last updated: 2026-12-04. Keep this file current: it is the shared state between
+Last updated: 2026-12-12. Keep this file current: it is the shared state between
 Claude (chat), Claude Code and Leon.
 
 ## What it is
@@ -157,6 +157,28 @@ Nothing personal: interests, facts, instructions, coaching, experiences only.
   `public/icons/statement-studio.svg` + `-32.png` are made by the app repo's
   `npm run brand -- --site <this repo>/public/icons`, which drops the files' C2PA manifests. The
   site finds them by their file. The svg turns its rules white on dark browsers.
+- **Gut Check (12 Dec 2026)** is imported at `public/apps/gut-check/index.html`, tool page
+  `/tools/gut-check/` from `content/tools/gut-check.json`. A run sheet for Leon's I-TRACE+ method
+  (gut feeling → tests → rules): six steps plus Decide and After, a live rules panel, a read-only
+  walkthrough of the Copperpot Roasters example, a one-page A4 print, Markdown copy, the sheet in
+  the URL hash, and a register in localStorage with export/import and Brier scores. Built in a
+  Claude chat session from the brief; source repo `C:\Users\leon\Documents\gut-check` (a git repo
+  since 12 Dec, first commit `0490289` as Leon Karsten with the leonkarsten noreply address; no
+  remote yet; its brief is that repo's `docs/brief.md`). Import with
+  `.\scripts\import-gut-check.ps1 -Build`. Engine: `src/engine.js`, 13 tests in
+  `test/engine.test.js` (`npm test`), including the guide's Copperpot decision; if the rules and the
+  guide ever disagree, the guide wins. Mark: a gate (teal and orange posts, berry lintel) on a purple
+  base rule, drawn by `node scripts/brand.mjs --site <this repo>/public/icons` (there is no
+  `npm run brand` entry in that repo). The first copies here came from the chat with a C2PA block
+  in them; they were redrawn by the script on 12 Dec and carry no metadata. Its guide,
+  `content/guides/i-trace.md` (tag `gut-check`), was read and published by Leon on 12 Dec
+  (`draft: false`). The JSON has
+  no `references` on purpose: the tool page sets each title in italics, which is wrong APA for
+  journal articles; the app's About panel and the guide carry the full list. Leon confirmed both
+  settings on 12 Dec: a base rate of 70% or more supports an option, and experience or knowledge of
+  2 or less forces hypothesis-only mode (on by default). `docs/gut-check-brief.md` was written into this repo
+  by mistake. It was never committed, is git-ignored (`docs/*-brief.md`), and was deleted on 12 Dec
+  once the gut-check repo held its newer copy.
 - **Tool marks on the site (4 Dec 2026, Leon: "this distinguishes them"):** each tool's mark sits
   beside its name on the Tools page tiles (48px), beside the title on its tool page (56px, 40px on
   a phone), and on a paper tile in the home page's featured band (44px). All come from
@@ -272,6 +294,13 @@ the same path collide in Astro.
    Interpretations Committee's December 2026 agenda decision on income from cash and cash
    equivalents first. Later, each with its own plan: the brief's §10 extras (pre-2027 layout,
    print, a second year, Excel download) and phase-2 events.
+
+8. **Gut Check** (12 Dec): guide published and both settings confirmed by Leon; tool and guide LIVE
+   12 Dec. In `Documents\gut-check`: `npm install` done, 13/13 tests pass, `git init` with the
+   `leonkarsten` identity done (commit `0490289`). Still open: push it to a new private GitHub repo,
+   if wanted. Still unchecked in the guide's
+   references: the Burke & Miller (1999) DOI, Kent's (1964) page range, the publisher details for
+   Klein (1998) and Tetlock & Gardner (2015).
 
 ## Things that bit us (so they don't again)
 

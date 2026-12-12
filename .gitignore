@@ -6,3 +6,6 @@ Thumbs.db
 *.log
 .env
 .env.*
+
+# Briefs for tools belong in the tool's own repo, never in this public one.
+docs/*-brief.md
