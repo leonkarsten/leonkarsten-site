@@ -1,0 +1,1916 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Barnstorm</title>
+<meta name="description" content="A 1930s biplane against a gang of air pirates. Fight their planes high, or dive to treetop height under their fire to hit their trucks and guns.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%20shape-rendering='crispEdges'%3E%3Crect%20width='16'%20height='16'%20fill='%236f9a3c'/%3E%3Crect%20x='1'%20y='5'%20width='14'%20height='3'%20fill='%23f2c230'/%3E%3Crect%20x='7'%20y='2'%20width='2'%20height='11'%20fill='%23f2c230'/%3E%3Crect%20x='5'%20y='11'%20width='6'%20height='2'%20fill='%23c8901a'/%3E%3Crect%20x='1'%20y='6'%20width='2'%20height='1'%20fill='%23c8322a'/%3E%3Crect%20x='13'%20y='6'%20width='2'%20height='1'%20fill='%23c8322a'/%3E%3C/svg%3E">
+<style>
+:root {
+  --void: #000;
+  --chrome: #8f8fb0;
+  --chrome-hi: #5eeaf5;
+  --edge: #2a2a40;
+  --start: #e8302f;
+  --ui: ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; background: var(--void); color: var(--chrome); }
+body {
+  font-family: var(--ui);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'bar' 'stage' 'pad';
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.bar {
+  grid-area: bar;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+}
+.bar a, .bar button {
+  font: 700 12px/1 var(--ui);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--chrome);
+  background: none;
+  border: 1px solid transparent;
+  padding: 9px 10px;
+  text-decoration: none;
+  cursor: pointer;
+  border-radius: 0;
+}
+.bar a:hover, .bar button:hover, .bar a:focus-visible, .bar button:focus-visible {
+  color: var(--chrome-hi);
+  border-color: var(--edge);
+  outline: none;
+}
+.bar button[aria-pressed='true'] { color: var(--chrome-hi); }
+.toggles { display: flex; gap: 2px; }
+
+.stage {
+  grid-area: stage;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding: 8px 16px;
+}
+/* A faint edge, so an unexplored black playfield still has a size. */
+.screen { position: relative; line-height: 0; touch-action: none; box-shadow: 0 0 0 1px #1c1c2c; }
+.screen canvas {
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* The CRT switch. Off by default: sharp pixels are the honest picture, the
+   tube is a costume. Scanlines are one per game pixel row (--px is set by
+   the screen fit), so they never beat against the art. */
+.screen.crt { border-radius: 3% / 4%; overflow: hidden; box-shadow: 0 0 0 4px #0b0b14, 0 0 36px rgba(94, 234, 245, 0.12); }
+.screen.crt canvas { filter: saturate(1.25) brightness(1.12) contrast(1.05) blur(calc(var(--px) * 0.18)); }
+.screen.crt::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background:
+    radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 58%, rgba(0, 0, 0, 0.6) 100%),
+    repeating-linear-gradient(to bottom,
+      rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0) calc(var(--px) * 0.55),
+      rgba(0, 0, 0, 0.38) calc(var(--px) * 0.55), rgba(0, 0, 0, 0.38) var(--px));
+  box-shadow: inset 0 0 48px rgba(0, 0, 0, 0.75);
+}
+
+/* Touch controls: shown on touch screens only. */
+.pad {
+  grid-area: pad;
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  max-width: 380px;
+  margin: 0 auto;
+  padding: 4px 20px 16px;
+}
+body.touch .pad { display: flex; }
+.dpad {
+  display: grid;
+  grid-template-columns: repeat(3, 54px);
+  grid-template-rows: repeat(3, 50px);
+  gap: 3px;
+}
+.dpad button, .start {
+  font: 700 18px/1 var(--ui);
+  color: var(--chrome);
+  background: #12121e;
+  border: 2px solid var(--edge);
+  border-radius: 6px;
+  padding: 0;
+  touch-action: none;
+  cursor: pointer;
+}
+.dpad button:active { background: #24243a; color: var(--chrome-hi); }
+.dpad .up { grid-area: 1 / 2; }
+.dpad .left { grid-area: 2 / 1; }
+.dpad .right { grid-area: 2 / 3; }
+.dpad .down { grid-area: 3 / 2; }
+.start {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background: var(--start);
+  border: 4px solid #7a1414;
+  color: #fff;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  box-shadow: inset 0 -6px 0 rgba(0, 0, 0, 0.25);
+}
+.start:active { transform: translateY(2px); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.25); }
+
+/* A phone on its side: d-pad left of the screen, START right of it. A game
+   with no d-pad (its keys are on the screen) moves the bar to a column
+   instead, so an upright screen gets the full height. */
+@media (orientation: landscape) and (max-height: 520px) {
+  body.no-pad {
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: 'bar stage';
+  }
+  body.no-pad .bar { flex-direction: column; justify-content: flex-start; align-items: flex-start; }
+  body.no-pad .toggles { flex-direction: column; }
+  .stage { padding: 4px 8px; }
+  body.touch:not(.no-pad) {
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'bar bar bar' 'dpad stage start';
+  }
+  body.touch:not(.no-pad) .pad { display: contents; }
+  body.touch .dpad { grid-area: dpad; align-self: center; margin-left: 12px; }
+  body.touch .start { grid-area: start; align-self: center; margin-right: 16px; }
+}
+
+/* Two-button pairs, for games with two things to turn (Sorted's loops). */
+.pair { display: grid; grid-template-columns: repeat(2, 54px); grid-template-rows: 54px auto; gap: 3px; justify-items: center; }
+.pair button {
+  width: 54px; height: 54px;
+  font: 700 18px/1 var(--ui); color: var(--chrome);
+  background: #12121e; border: 2px solid var(--edge); border-radius: 6px;
+  padding: 0; touch-action: none; cursor: pointer;
+}
+.pair button:active { background: #24243a; color: var(--chrome-hi); }
+.pair span { grid-column: 1 / 3; font: 700 10px/1 var(--ui); letter-spacing: 0.14em; color: var(--chrome); }
+@media (orientation: landscape) and (max-height: 520px) {
+  body.touch:not(.no-pad) .pad.loops { display: flex; flex-direction: column; gap: 12px; grid-area: start; align-self: center; margin-right: 12px; padding: 0; }
+  body.touch:not(.no-pad) .pad.loops .start { margin: 0; }
+}
+
+/* ?cabinet: the game as the screen of a cabinet on the Games page. */
+body.cabinet { display: block; background: #000; overflow: hidden; }
+body.cabinet .bar, body.cabinet .pad { display: none !important; }
+body.cabinet .stage { padding: 0; width: 100vw; height: 100vh; }
+body.cabinet .screen { width: 100%; height: 100%; box-shadow: none; }
+body.cabinet .screen canvas { width: 100% !important; height: 100% !important; object-fit: contain; image-rendering: auto; }
+/* On a phone the plane follows a finger dragged on the screen; DIVE and FIRE sit beside it. */
+#c { touch-action: none; }
+.pad.steer .hint { font: 600 12px/1.3 var(--ui); color: var(--chrome); max-width: 9em; }
+.pad.steer { justify-content: space-between; }
+.pad.steer .group { display: flex; align-items: center; gap: 8px; }
+.pad.steer .hold { width: 58px; height: 58px; font: 700 12px/1 var(--ui); letter-spacing: 0.06em; color: var(--chrome); background: #14141f; border: 1px solid #2a2a3a; border-radius: 10px; touch-action: none; padding: 0; }
+.pad.steer .hold.small { width: 52px; font-size: 10px; }
+.pad.steer .hold:active { background: #24243a; color: var(--chrome-hi); }
+@media (orientation: landscape) and (max-height: 520px) {
+  body.touch .pad.steer .group:first-child { grid-area: dpad; flex-direction: column; align-self: center; margin-left: 12px; }
+  body.touch .pad.steer .right-side { grid-area: start; flex-direction: column; align-self: center; margin-right: 12px; }
+  body.touch .pad.steer .right-side .start { margin: 0; }
+}
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <a href="/games/">&larr; Games</a>
+  <div class="toggles">
+    <button type="button" data-action="crt" aria-pressed="false">CRT off</button>
+    <button type="button" data-action="mute" aria-pressed="true">Sound on</button>
+    <button type="button" data-action="pause">Pause</button>
+  </div>
+</header>
+
+<main class="stage" id="stage">
+  <div class="screen" id="screen">
+    <canvas id="c" role="img" aria-label="Barnstorm game screen. Arrows fly, Space fires, Z dives and climbs, P pauses. On a phone, drag on the screen to fly."></canvas>
+  </div>
+</main>
+
+<div class="pad steer">
+  <div class="group">
+    <span class="hint">Drag on the screen to fly</span>
+  </div>
+  <div class="group right-side">
+    <button type="button" class="hold" data-dive aria-label="Dive or climb">DIVE</button>
+    <button type="button" class="start" data-action="start">Fire</button>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+// ---- engine/font.js
+// 5x7 bitmap font, one string per glyph, rows separated by spaces. Drawn with
+// fillRect so it stays on the pixel grid at any scale; there is no web font.
+const GLYPHS = {
+  A: '.###. #...# #...# ##### #...# #...# #...#',
+  B: '####. #...# #...# ####. #...# #...# ####.',
+  C: '.###. #...# #.... #.... #.... #...# .###.',
+  D: '####. #...# #...# #...# #...# #...# ####.',
+  E: '##### #.... #.... ####. #.... #.... #####',
+  F: '##### #.... #.... ####. #.... #.... #....',
+  G: '.###. #...# #.... #.### #...# #...# .####',
+  H: '#...# #...# #...# ##### #...# #...# #...#',
+  I: '.###. ..#.. ..#.. ..#.. ..#.. ..#.. .###.',
+  J: '..### ...#. ...#. ...#. ...#. #..#. .##..',
+  K: '#...# #..#. #.#.. ##... #.#.. #..#. #...#',
+  L: '#.... #.... #.... #.... #.... #.... #####',
+  M: '#...# ##.## #.#.# #.#.# #...# #...# #...#',
+  N: '#...# #...# ##..# #.#.# #..## #...# #...#',
+  O: '.###. #...# #...# #...# #...# #...# .###.',
+  P: '####. #...# #...# ####. #.... #.... #....',
+  Q: '.###. #...# #...# #...# #.#.# #..#. .##.#',
+  R: '####. #...# #...# ####. #.#.. #..#. #...#',
+  S: '.###. #...# #.... .###. ....# #...# .###.',
+  T: '##### ..#.. ..#.. ..#.. ..#.. ..#.. ..#..',
+  U: '#...# #...# #...# #...# #...# #...# .###.',
+  V: '#...# #...# #...# #...# #...# .#.#. ..#..',
+  W: '#...# #...# #...# #.#.# #.#.# #.#.# .#.#.',
+  X: '#...# #...# .#.#. ..#.. .#.#. #...# #...#',
+  Y: '#...# #...# .#.#. ..#.. ..#.. ..#.. ..#..',
+  Z: '##### ....# ...#. ..#.. .#... #.... #####',
+  0: '.###. #...# #..## #.#.# ##..# #...# .###.',
+  1: '..#.. .##.. ..#.. ..#.. ..#.. ..#.. .###.',
+  2: '.###. #...# ....# ...#. ..#.. .#... #####',
+  3: '##### ...#. ..#.. ...#. ....# #...# .###.',
+  4: '...#. ..##. .#.#. #..#. ##### ...#. ...#.',
+  5: '##### #.... ####. ....# ....# #...# .###.',
+  6: '..##. .#... #.... ####. #...# #...# .###.',
+  7: '##### ....# ...#. ..#.. .#... .#... .#...',
+  8: '.###. #...# #...# .###. #...# #...# .###.',
+  9: '.###. #...# #...# .#### ....# ...#. .##..',
+  ' ': '..... ..... ..... ..... ..... ..... .....',
+  '.': '..... ..... ..... ..... ..... .##.. .##..',
+  ',': '..... ..... ..... ..... .##.. ..#.. .#...',
+  '!': '..#.. ..#.. ..#.. ..#.. ..#.. ..... ..#..',
+  '?': '.###. #...# ....# ...#. ..#.. ..... ..#..',
+  '-': '..... ..... ..... .###. ..... ..... .....',
+  '+': '..... ..#.. ..#.. ##### ..#.. ..#.. .....',
+  '=': '..... ..... ##### ..... ##### ..... .....',
+  ':': '..... .##.. .##.. ..... .##.. .##.. .....',
+  '/': '....# ...#. ...#. ..#.. .#... .#... #....',
+  "'": '..#.. ..#.. .#... ..... ..... ..... .....',
+  '<': '...#. ..#.. .#... #.... .#... ..#.. ...#.',
+  '>': '.#... ..#.. ...#. ....# ...#. ..#.. .#...',
+  '*': '..... #...# .#.#. ..#.. .#.#. #...# .....',
+  '%': '##..# ##.#. ...#. ..#.. .#... .#.## #..##',
+};
+const FONT_CHARS = Object.keys(GLYPHS).join('');
+
+const FONT_BITS = {};
+for (const [ch, rows] of Object.entries(GLYPHS)) FONT_BITS[ch] = rows.split(' ');
+
+const GLYPH_W = 5, GLYPH_H = 7, ADVANCE = 6;
+
+function textWidth(str, scale = 1) {
+  return str.length ? (str.length * ADVANCE - 1) * scale : 0;
+}
+
+// `color` is one colour, or an array of seven (one per glyph row) for the
+// striped logos arcade title screens used.
+function text(ctx, str, x, y, color, opts = {}) {
+  const scale = opts.scale || 1;
+  const s = String(str).toUpperCase();
+  let left = x;
+  if (opts.align === 'center') left = x - Math.floor(textWidth(s, scale) / 2);
+  else if (opts.align === 'right') left = x - textWidth(s, scale);
+  for (let i = 0; i < s.length; i++) {
+    const rows = FONT_BITS[s[i]] || FONT_BITS['?'];
+    const gx = left + i * ADVANCE * scale;
+    for (let r = 0; r < GLYPH_H; r++) {
+      ctx.fillStyle = Array.isArray(color) ? color[r] : color;
+      const row = rows[r];
+      for (let c = 0; c < GLYPH_W; c++) {
+        if (row[c] === '#') ctx.fillRect(gx + c * scale, y + r * scale, scale, scale);
+      }
+    }
+  }
+}
+
+// ---- engine/screen.js
+// The arcade screen: a small fixed-resolution canvas, scaled up in whole
+// DEVICE pixels so every game pixel is the same size and stays sharp. A 336px
+// screen on a 3x phone is drawn at exactly 3 device pixels per game pixel,
+// never 3.35, which is what makes uneven, shimmering pixels.
+function makeScreen({ canvas, stage, frame, w, h, crtKey }) {
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+
+  function fit() {
+    const dpr = window.devicePixelRatio || 1;
+    // clientWidth/Height include the stage's padding; the screen gets only
+    // what is inside it.
+    const cs = getComputedStyle(stage);
+    const aw = stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const ah = stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const s = Math.max(1, Math.floor(Math.min((aw * dpr) / w, (ah * dpr) / h)));
+    canvas.style.width = (s * w) / dpr + 'px';
+    canvas.style.height = (s * h) / dpr + 'px';
+    frame.style.setProperty('--px', s / dpr + 'px');
+  }
+  addEventListener('resize', fit);
+  if (window.visualViewport) visualViewport.addEventListener('resize', fit);
+  fit();
+
+  let crt = false;
+  try { crt = localStorage.getItem(crtKey) === '1'; } catch { crt = false; }
+  function setCrt(on) {
+    crt = on;
+    frame.classList.toggle('crt', on);
+    try { localStorage.setItem(crtKey, on ? '1' : '0'); } catch {}
+  }
+  setCrt(crt);
+
+  return {
+    ctx, w, h, fit,
+    get crt() { return crt; },
+    toggleCrt() { setCrt(!crt); return crt; },
+  };
+}
+
+// ?cabinet is a game running on the Games page as an unattended machine: only
+// its attract loop, no sound, nobody at the controls. The page goes; the screen
+// fills its frame, with black at the sides if it is squarer than the cabinet.
+function cabinetMode() {
+  const on = new URLSearchParams(location.search).has('cabinet');
+  if (on) {
+    document.body.classList.add('cabinet');
+    // A page of cabinets runs several games at once. Each draws every other
+    // frame; its game still runs 60 ticks a second, from the time it is given.
+    const raf = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = cb => raf(() => raf(cb));
+  }
+  return on;
+}
+
+// ---- engine/cabinet.js
+// What an unattended machine shows over its own screens (see cabinetMode in
+// screen.js): GAME OVER and INSERT COIN when a demo ends, and the credit it has,
+// none, in the corner. A game calls the result once a frame, after drawing.
+function cabinetDressing() {
+  let was = false, over = 0;
+  return (ctx, demo) => {
+    const w = ctx.canvas.width, h = ctx.canvas.height;
+    if (was && !demo) over = 150;
+    was = demo;
+    window.__cabinetOver = over; // for the page checks
+    if (over > 0) {
+      over--;
+      const x = Math.floor(w / 2 - 42), y = Math.floor(h / 2 - 15);
+      ctx.fillStyle = '#000'; ctx.fillRect(x, y, 84, 31);
+      text(ctx, 'GAME OVER', w / 2, y + 5, '#ff3b3b', { align: 'center' });
+      text(ctx, 'INSERT COIN', w / 2, y + 18, '#ffd23f', { align: 'center' });
+    }
+    ctx.fillStyle = '#000'; ctx.fillRect(w - 58, h - 12, 54, 10);
+    text(ctx, 'CREDIT 0', w - 6, h - 10, '#ffffff', { align: 'right' });
+  };
+}
+
+// ---- engine/sound.js
+// Chip sound: square, triangle and noise voices made in the browser. No audio
+// files. Browsers only allow sound after a tap or key, so `wake()` is called
+// from every input handler and does nothing until then.
+function makeSound(muteKey) {
+  let ac = null, out = null;
+  let muted = false;
+  try { muted = localStorage.getItem(muteKey) === '1'; } catch { muted = false; }
+
+  function wake() {
+    if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+    const Ctor = window.AudioContext || window.webkitAudioContext;
+    if (!Ctor) return;
+    ac = new Ctor();
+    out = ac.createGain();
+    out.gain.value = muted ? 0 : 1;
+    out.connect(ac.destination);
+  }
+
+  // One note. `at` is seconds from now, `to` slides the pitch.
+  function note(freq, dur, { type = 'square', vol = 0.05, at = 0, to = null } = {}) {
+    if (!ac) return;
+    const t = ac.currentTime + at;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.setValueAtTime(vol, t + dur * 0.7);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(out);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+
+  // A run of notes: [[freq, dur], ...], each after the last; 0 is a rest.
+  function tune(notes, opts = {}) {
+    let at = opts.at || 0;
+    for (const [f, d] of notes) {
+      if (f) note(f, d * 0.92, { ...opts, at });
+      at += d;
+    }
+  }
+
+  function noise(dur, { vol = 0.2, cutoff = 900, at = 0 } = {}) {
+    if (!ac) return;
+    const len = Math.floor(ac.sampleRate * dur);
+    const buf = ac.createBuffer(1, len, ac.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 2;
+    const s = ac.createBufferSource(); s.buffer = buf;
+    const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cutoff;
+    const g = ac.createGain(); g.gain.value = vol;
+    s.connect(f); f.connect(g); g.connect(out);
+    s.start(ac.currentTime + at);
+  }
+
+  // A held sound (an engine): filtered noise that runs for the whole session
+  // and is gated by its gain. Starting a source every frame is what makes
+  // engine sound crackle. Returns set(on); safe to call before wake().
+  function drone({ cutoff = 420, vol = 0.16 } = {}) {
+    let gain = null;
+    return on => {
+      if (!ac) return;
+      if (!gain) {
+        const len = ac.sampleRate * 2;
+        const buf = ac.createBuffer(1, len, ac.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+        const s = ac.createBufferSource(); s.buffer = buf; s.loop = true;
+        const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cutoff;
+        gain = ac.createGain(); gain.gain.value = 0;
+        s.connect(f); f.connect(gain); gain.connect(out);
+        s.start();
+      }
+      gain.gain.setTargetAtTime(on ? vol : 0, ac.currentTime, 0.03);
+    };
+  }
+
+  function setMuted(on) {
+    muted = on;
+    if (out) out.gain.value = on ? 0 : 1;
+    try { localStorage.setItem(muteKey, on ? '1' : '0'); } catch {}
+  }
+
+  return {
+    wake, note, tune, noise, drone,
+    get muted() { return muted; },
+    toggleMute() { setMuted(!muted); return muted; },
+  };
+}
+
+// ---- engine/input.js
+// Keyboard and touch in one place. `held` is what a game polls each tick;
+// `onDir` fires once per press (menus, initials); `onAction` carries the
+// buttons: start, pause, back, crt, mute.
+//
+// A word game passes `onLetter`: then every letter key is a letter (WASD stop
+// being directions, P/C/M stop being shortcuts; those stay on the buttons) and
+// only the arrows move. `onKey(code)` gets any other key and returns true if
+// it used it. `onPoint(x, y)` receives taps on the screen in GAME
+// pixels; returning true means the game used the tap, otherwise it is START.
+function makeInput({ screen, onAction, onDir, onAny, onLetter = null, onPoint = null, onKey = null }) {
+  // `fire` is Space, Enter or the START button while held, for games that
+  // hold a trigger down; every other game ignores it.
+  const held = { up: false, down: false, left: false, right: false, fire: false };
+  const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+  const ACTIONS = { Space: 'start', Enter: 'start', Escape: 'back' };
+  if (!onLetter) {
+    Object.assign(KEYS, { KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right' });
+    Object.assign(ACTIONS, { KeyP: 'pause', KeyC: 'crt', KeyM: 'mute' });
+  }
+
+  let touch = matchMedia('(pointer: coarse)').matches;
+  const markTouch = on => {
+    touch = on;
+    document.body.classList.toggle('touch', on);
+  };
+  markTouch(touch);
+  addEventListener('touchstart', () => { if (!touch) markTouch(true); }, { passive: true });
+
+  addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const dir = KEYS[e.code];
+    if (dir) {
+      e.preventDefault();
+      onAny();
+      if (!e.repeat) onDir(dir);
+      held[dir] = true;
+      return;
+    }
+    const action = ACTIONS[e.code];
+    if (action) {
+      if (action === 'start') held.fire = true;
+      // Space and Enter on a focused button or link belong to that control.
+      if ((e.code === 'Space' || e.code === 'Enter') && e.target.closest && e.target.closest('button, a')) return;
+      e.preventDefault();
+      onAny();
+      if (!e.repeat) onAction(action);
+      return;
+    }
+    // e.key, not e.code: the letter printed on the key, whatever the layout.
+    // Digits come through the same door, for games that number their keys.
+    if (onLetter && /^[a-z0-9]$/i.test(e.key)) {
+      e.preventDefault();
+      onAny();
+      if (!e.repeat) onLetter(e.key.toUpperCase());
+    }
+    // Anything else a game asked for by code (Z for undo, R for restart).
+    else if (onKey && !e.repeat && onKey(e.code)) { e.preventDefault(); onAny(); }
+  });
+  addEventListener('keyup', e => {
+    const dir = KEYS[e.code];
+    if (dir) held[dir] = false;
+    if (ACTIONS[e.code] === 'start') held.fire = false;
+  });
+  addEventListener('blur', () => { held.up = held.down = held.left = held.right = held.fire = false; });
+
+  for (const b of document.querySelectorAll('[data-dir]')) {
+    const dir = b.dataset.dir;
+    const down = e => {
+      e.preventDefault();
+      onAny();
+      held.up = held.down = held.left = held.right = false;
+      held[dir] = true;
+      onDir(dir);
+    };
+    const up = () => { held[dir] = false; };
+    b.addEventListener('pointerdown', down);
+    b.addEventListener('pointerup', up);
+    b.addEventListener('pointerleave', up);
+    b.addEventListener('pointercancel', up);
+    b.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  // Buttons that send a letter (Sorted's left loop is A and D).
+  for (const b of document.querySelectorAll('[data-letter]')) {
+    b.addEventListener('pointerdown', e => { e.preventDefault(); onAny(); if (onLetter) onLetter(b.dataset.letter); });
+    b.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  for (const b of document.querySelectorAll('[data-action]')) {
+    const action = b.dataset.action;
+    // pointerdown for the START button, so it answers as fast as the d-pad;
+    // click for the toggles, so keyboard users can press them too.
+    if (b.classList.contains('start')) {
+      b.addEventListener('pointerdown', e => { e.preventDefault(); onAny(); held.fire = true; onAction(action); });
+      for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => { held.fire = false; });
+    } else {
+      b.addEventListener('click', e => {
+        onAny();
+        onAction(action);
+        // A mouse or finger click hands the keys back to the game: left with
+        // focus, the button would take every Space meant for the game (Leon,
+        // in Launch Window: Space switched the CRT instead of the next word).
+        // A keyboard press (detail 0) keeps its focus, so tabbing still works.
+        if (e.detail > 0) b.blur();
+      });
+    }
+  }
+  screen.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    onAny();
+    if (onPoint) {
+      const r = screen.getBoundingClientRect();
+      const x = ((e.clientX - r.left) * screen.width) / r.width;
+      const y = ((e.clientY - r.top) * screen.height) / r.height;
+      if (onPoint(x, y)) return;
+    }
+    onAction('start');
+  });
+
+  return { held, get touch() { return touch; } };
+}
+
+// ---- engine/scores.js
+// The top-ten table, kept on this device only. A new browser starts with a
+// table of invented initials so the attract mode has something to show.
+const ENTRY_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ.';
+
+function makeScores(key, defaults) {
+  let table = defaults.map(r => ({ ...r }));
+  try {
+    const saved = JSON.parse(localStorage.getItem(key) || 'null');
+    if (Array.isArray(saved) && saved.length === 10 && saved.every(r => typeof r.s === 'number' && typeof r.n === 'string')) table = saved;
+  } catch {}
+
+  return {
+    get table() { return table; },
+    get top() { return table[0].s; },
+    qualifies(score) { return score > 0 && score > table[9].s; },
+    // Returns the rank (0-9) the new row landed on.
+    add(n, s) {
+      let rank = table.findIndex(r => s > r.s);
+      if (rank === -1) return -1;
+      table.splice(rank, 0, { n, s });
+      table.length = 10;
+      try { localStorage.setItem(key, JSON.stringify(table)); } catch {}
+      return rank;
+    },
+  };
+}
+
+// ---- engine/entry.js
+// Three initials, drawn large, with tap targets for games that have no d-pad:
+// on a touch screen a tap above a letter's middle steps it up, below steps it
+// down, and a tap anywhere else accepts it. (Without this a phone player in a
+// tap-only game could only ever enter AAA.)
+function initialsLayout(w, y) {
+  return { x0: Math.round(w / 2 - 39), y, step: 30 };
+}
+
+function arrow(ctx, cx, y, up, ink) {
+  ctx.fillStyle = ink;
+  for (let r = 0; r < 4; r++) ctx.fillRect(cx - r, up ? y + r : y + 3 - r, r * 2 + 1, 1);
+}
+
+function drawInitials(ctx, entry, L, { blinkOn, touch, ink }) {
+  for (let i = 0; i < 3; i++) {
+    const x = L.x0 + i * L.step;
+    const current = i === entry.pos;
+    if (!current || blinkOn) text(ctx, ENTRY_LETTERS[entry.letters[i]], x, L.y, current ? ink.yellow : ink.white, { scale: 3 });
+    ctx.fillStyle = current ? ink.yellow : ink.dim;
+    ctx.fillRect(x - 2, L.y + 26, 18, 2);
+    if (touch && current) {
+      arrow(ctx, x + 7, L.y - 9, true, ink.yellow);
+      arrow(ctx, x + 7, L.y + 32, false, ink.yellow);
+    }
+  }
+}
+
+// 'up', 'down' or 'next' for a tap at (x, y) in game pixels.
+function tapInitials(entry, L, x, y) {
+  const left = L.x0 + entry.pos * L.step - 8, right = left + 32;
+  if (x < left || x > right) return 'next';
+  if (y >= L.y - 16 && y < L.y + 11) return 'up';
+  if (y >= L.y + 11 && y <= L.y + 40) return 'down';
+  return 'next';
+}
+
+// ---- games/barnstorm/rules.js
+// Barnstorm: a 1930s biplane over farm country, against a gang of air
+// pirates. The screen scrolls up; you fly at one of two heights. High, you
+// fight their planes and their flak finds you. Low, at treetop height, their
+// fire passes over you and their trucks and guns on the ground are in reach,
+// but windmills, silos and power lines are in your way. Four stages, each
+// ending with the pirates' airship and a landing. No drawing here, so the
+// tests can play it.
+const W = 240, H = 320, TOP = 16, BOT = 306;
+
+// Everything tunable lives in K, so the tests can read it.
+const K = {
+  SCROLL: 0.5,        // the ground passes this many pixels a tick
+  SPEED: 1.6,         // the plane, pixels a tick
+  FIRE_GAP: 7, SHOT_V: 5,
+  LOW_RANGE: 100,     // a shot fired low hits the ground after this far
+  ALT_RATE: 1 / 18,   // a dive or a climb takes 18 ticks
+  HIGH_AT: 0.5,       // above this, you are among the planes
+  LOW_AT: 0.3,        // below this, you are among the windmills
+  HEALTH: 100, SAFE: 45,
+  FLAK_WARN: 50,      // a flak burst is marked this long before it goes off
+  FLAK_R: 16,
+  LINE_GAP: 44,       // the gap in every power line
+  BULLET_V: 2.4,
+  STAGE_FASTER: 0.12, // each stage, the pirates fire this much more often
+  ROUND_FASTER: 0.85, // each time round, the pirates fire this much more often
+};
+const HURT = { bullet: 12, ram: 20, obstacle: 25, line: 25, flak: 15 };
+const HEAL = { crate: 20, landing: 20 };
+const PTS = { fighter: 100, bomber: 500, flak: 300, truck: 300, dump: 500, turret: 800, engine: 1500, airship: 5000, crate: 200, farm: 500, shotPct: 20, spareGun: 1000 };
+const CRATES = ['gun', 'repair', 'wing', 'gun', 'repair'];
+
+const STAGES = [
+  { name: 'THE VALLEY', length: 2400, formations: 9, bombers: 3, flak: 5, trucks: 4, dumps: 2, obstacles: 10, lines: 2, farms: 5, turrets: 2, engines: 2 },
+  { name: 'THE RIVER', length: 2700, formations: 10, bombers: 4, flak: 7, trucks: 5, dumps: 2, obstacles: 12, lines: 3, farms: 6, turrets: 3, engines: 2 },
+  { name: 'THE COAST', length: 3000, formations: 11, bombers: 5, flak: 9, trucks: 5, dumps: 3, obstacles: 12, lines: 4, farms: 6, turrets: 4, engines: 2 },
+  { name: 'PIRATE ISLAND', length: 3200, formations: 12, bombers: 5, flak: 11, trucks: 4, dumps: 4, obstacles: 10, lines: 4, farms: 6, turrets: 4, engines: 3 },
+];
+const ROADS = [180, 470];  // where the roads cross each 640 px of ground
+const TILE = 640;
+
+// Hit boxes, half sizes.
+const BOX = { plane: [5, 4], fighter: [7, 5], bomber: [13, 9], turret: [5, 5], engine: [6, 8], flak: [6, 6], truck: [7, 4], dump: [8, 7], crate: [8, 8] };
+const OBST = { windmill: 9, silo: 7 };
+
+function seeded(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+// One stage's plan: when each formation and bomber comes, and what stands on the ground.
+function plan(stage, round = 0) {
+  const st = STAGES[stage], r = seeded(1000 + stage * 37 + round * 101), L = st.length;
+  const air = [], ground = [];
+  const KINDS = ['V', 'sweepL', 'line', 'sweepR', 'column'];
+  for (let i = 0; i < st.formations; i++) air.push({ d: 140 + ((L - 300) * i) / st.formations + r() * 40, type: 'form', shape: KINDS[i % KINDS.length], x: 50 + r() * 140 });
+  for (let i = 0; i < st.bombers; i++) air.push({ d: 400 + ((L - 600) * i) / Math.max(1, st.bombers - 1 || 1) + r() * 30, type: 'bomber', x: 40 + r() * 160 });
+  air.sort((a, b) => a.d - b.d);
+  const lineAt = [];
+  for (let i = 0; i < st.lines; i++) { const gy = 500 + ((L - 700) * (i + 0.5)) / st.lines; lineAt.push(gy); ground.push({ kind: 'line', gy, gx: 50 + r() * 140 }); }
+  const clear = gy => lineAt.every(l => Math.abs(l - gy) > 40) && ROADS.every(rd => Math.abs(mod(gy, TILE) - rd) > 16);
+  const spot = (min = 200) => { for (let k = 0; k < 40; k++) { const gy = min + r() * (L - min - 60); if (clear(gy)) return gy; } return min; };
+  for (let i = 0; i < st.flak; i++) ground.push({ kind: 'flak', gy: spot(), x: 24 + r() * 192, hp: 2, cool: 60 });
+  for (let i = 0; i < st.dumps; i++) ground.push({ kind: 'dump', gy: spot(), x: 24 + r() * 192, hp: 3 });
+  for (let i = 0; i < st.obstacles; i++) ground.push({ kind: r() < 0.55 ? 'windmill' : 'silo', gy: spot(120), x: 20 + r() * 200 });
+  const roads = [];
+  for (let k = 0; k * TILE < L; k++) for (const rd of ROADS) { const gy = k * TILE + rd; if (gy > 200 && gy < L - 40) roads.push(gy); }
+  for (let i = 0; i < st.trucks && roads.length; i++) ground.push({ kind: 'truck', gy: roads[i % roads.length], x: 20 + r() * 200, dir: r() < 0.5 ? -1 : 1, hp: 2 });
+  ground.sort((a, b) => a.gy - b.gy);
+  return { air, ground };
+}
+const mod = (a, n) => ((a % n) + n) % n;
+
+function newGame(rand = Math.random) {
+  const s = { rand, score: 0, stage: 0, round: 0, done: null, t: 0, stats: { hurt: {}, downed: 0, spawned: 0 }, total: { downed: 0, spawned: 0 } };
+  s.p = { x: W / 2, y: BOT - 40, a: 1, target: 1, hp: K.HEALTH, safe: 0, cool: 0, gun: 1, wing: false, diveHeld: false };
+  startStage(s);
+  return s;
+}
+
+function startStage(s) {
+  const pl = plan(s.stage, s.round);
+  Object.assign(s, {
+    phase: 'fly', scroll: 0, next: 0, air: pl.air, ground: pl.ground.map(g => ({ ...g })), enemies: [], shots: [], bullets: [], bursts: [], crates: [],
+    forms: {}, formId: 0, farms: STAGES[s.stage].farms, crateN: 0, airship: null, timer: 0, tally: null,
+  });
+  s.stats.downed = 0; s.stats.spawned = 0;
+}
+
+const groundY = (s, gy) => TOP + (s.scroll - gy);
+const high = p => p.a > K.HIGH_AT;
+const low = p => p.a < K.LOW_AT;
+const overlap = (ax, ay, [aw, ah], bx, by, [bw, bh]) => Math.abs(ax - bx) < aw + bw && Math.abs(ay - by) < ah + bh;
+const fireGap = (s, base) => Math.round(base * K.ROUND_FASTER ** s.round * (1 - K.STAGE_FASTER * s.stage));
+
+// ---------------------------------------------------------------- the tick
+
+function step(s, keys) {
+  const ev = [];
+  if (s.done) return ev;
+  s.t++;
+  const p = s.p;
+  if (p.safe > 0) p.safe--;
+  if (p.cool > 0) p.cool--;
+
+  if (s.phase === 'landing' || s.phase === 'tally') { landing(s, ev); return ev; }
+
+  // The dive is one key: it toggles, and the change takes time.
+  if (keys.dive && !p.diveHeld) { p.target = p.target ? 0 : 1; ev.push({ type: p.target ? 'climb' : 'dive' }); }
+  p.diveHeld = !!keys.dive;
+  if (p.a < p.target) p.a = Math.min(p.target, p.a + K.ALT_RATE);
+  if (p.a > p.target) p.a = Math.max(p.target, p.a - K.ALT_RATE);
+
+  const dx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0), dy = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
+  const n = dx && dy ? Math.SQRT1_2 : 1;
+  p.x = Math.max(8, Math.min(W - 8, p.x + dx * K.SPEED * n));
+  p.y = Math.max(TOP + 40, Math.min(BOT - 10, p.y + dy * K.SPEED * n));
+  p.mx = dx; p.my = dy;
+
+  if (keys.fire && p.cool <= 0) fire(s, ev);
+
+  s.scroll += K.SCROLL;
+  if (s.phase === 'fly') spawn(s, ev);
+  enemies(s, ev);
+  groundThings(s, ev);
+  if (s.airship) airship(s, ev);
+  moveShots(s, ev);
+  bulletsAndBursts(s, ev);
+  crates(s, ev);
+  if (s.phase === 'fly' && s.scroll >= STAGES[s.stage].length && !s.airship) {
+    s.phase = 'boss'; s.airship = makeAirship(s); ev.push({ type: 'airship' });
+  }
+  if (p.hp <= 0 && !s.done) { s.done = 'lost'; ev.push({ type: 'over' }); }
+  return ev;
+}
+
+function hurt(s, kind, ev) {
+  const p = s.p;
+  if (p.safe > 0 || s.done) return false;
+  p.hp = Math.max(0, p.hp - HURT[kind]);
+  p.safe = K.SAFE;
+  s.stats.hurt[kind] = (s.stats.hurt[kind] || 0) + 1;
+  ev.push({ type: 'hurt', kind, x: p.x, y: p.y });
+  return true;
+}
+
+function fire(s, ev) {
+  const p = s.p, isLow = p.a < K.HIGH_AT;
+  p.cool = K.FIRE_GAP;
+  const guns = p.gun === 1 ? [[0, 0]] : p.gun === 2 ? [[-4, 0], [4, 0]] : [[-6, -0.6], [0, 0], [6, 0.6]];
+  for (const [ox, vx] of guns) s.shots.push({ x: p.x + ox, y: p.y - 8, vx, vy: -K.SHOT_V, low: isLow, went: 0 });
+  if (p.wing) s.shots.push({ x: wingX(p), y: p.y - 4, vx: 0, vy: -K.SHOT_V, low: isLow, went: 0 });
+  ev.push({ type: 'fire' });
+}
+const wingX = p => (p.x > W - 30 ? p.x - 18 : p.x + 18);
+
+// ---------------------------------------------------------------- the pirates
+
+function spawn(s, ev) {
+  while (s.next < s.air.length && s.air[s.next].d <= s.scroll) {
+    const e = s.air[s.next++];
+    if (e.type === 'bomber') { s.enemies.push({ kind: 'bomber', x: e.x, y: TOP - 24, vx: 0, vy: 0.45, hp: 6, cool: 80, form: null, sway: s.rand() * 6 }); s.stats.spawned++; continue; }
+    const id = ++s.formId, members = [];
+    const add = (x, y, vx, vy, curve = 0) => members.push({ kind: 'fighter', x, y, vx, vy, curve, hp: 1, cool: 50 + Math.floor(s.rand() * 80), form: id });
+    if (e.shape === 'V') [[0, 0], [-16, -12], [16, -12], [-32, -24], [32, -24]].forEach(([ox, oy]) => add(Math.max(20, Math.min(W - 20, e.x)) + ox, TOP - 12 + oy, 0, 1.3));
+    else if (e.shape === 'line') for (let i = 0; i < 5; i++) add(40 + i * 40, TOP - 12 - (i % 2) * 10, 0, 1.1);
+    else if (e.shape === 'column') for (let i = 0; i < 5; i++) add(e.x, TOP - 12 - i * 20, 0, 1.5);
+    else { const side = e.shape === 'sweepL' ? 1 : -1; for (let i = 0; i < 5; i++) add(side > 0 ? 16 : W - 16, TOP - 12 - i * 18, side * 1.15, 1.0, -side * 0.009); }
+    s.forms[id] = { total: members.length, downed: 0, broken: false };
+    s.enemies.push(...members);
+    s.stats.spawned += members.length;
+    ev.push({ type: 'formation', shape: e.shape });
+  }
+}
+
+function enemies(s, ev) {
+  const p = s.p;
+  for (const e of s.enemies) {
+    e.vx += e.curve || 0;
+    e.x += e.vx + (e.kind === 'bomber' ? Math.sin((s.t + e.sway * 40) / 60) * 0.3 : 0);
+    e.y += e.vy;
+    if (--e.cool <= 0 && e.y > TOP + 6 && e.y < p.y - 40) {
+      aimAt(s, e.x, e.y + 6, p.x, p.y);
+      // from the second stage, a bomber's gunners fire a spread
+      if (e.kind === 'bomber' && s.stage > 0) for (const side of [-1, 1]) aimAt(s, e.x, e.y + 6, p.x + side * 40, p.y);
+      e.cool = fireGap(s, e.kind === 'bomber' ? 90 : 80 + Math.floor(s.rand() * 60));
+      ev.push({ type: 'efire' });
+    }
+    // Ramming: only among the planes.
+    if (high(p) && overlap(p.x, p.y, BOX.plane, e.x, e.y, BOX[e.kind]) && hurt(s, 'ram', ev)) {
+      if (e.kind === 'fighter') down(s, e, ev, false); else hitEnemy(s, e, 3, ev);
+    }
+    if (e.y > BOT + 16 || e.x < -30 || e.x > W + 30) {
+      e.gone = true;
+      if (e.form && s.forms[e.form]) s.forms[e.form].broken = true;
+      if (e.kind === 'bomber') { s.farms = Math.max(0, s.farms - 1); ev.push({ type: 'farmLost', farms: s.farms }); }
+    }
+  }
+  s.enemies = s.enemies.filter(e => !e.gone);
+}
+
+function aimAt(s, x, y, tx, ty, v = K.BULLET_V) {
+  const d = Math.hypot(tx - x, ty - y) || 1;
+  s.bullets.push({ x, y, vx: ((tx - x) / d) * v, vy: ((ty - y) / d) * v });
+}
+
+function hitEnemy(s, e, n, ev) {
+  e.hp -= n;
+  ev.push({ type: 'hit', x: e.x, y: e.y });
+  if (e.hp <= 0) down(s, e, ev, true);
+}
+function down(s, e, ev, scored) {
+  if (e.gone) return;
+  e.gone = true;
+  s.stats.downed++;
+  s.score += PTS[e.kind];
+  ev.push({ type: 'down', kind: e.kind, x: e.x, y: e.y, pts: PTS[e.kind] });
+  const f = e.form && s.forms[e.form];
+  if (f) {
+    f.downed++;
+    // Every plane of a formation down: the last one leaves a crate.
+    if (f.downed === f.total && !f.broken) {
+      const kind = CRATES[s.crateN++ % CRATES.length];
+      s.crates.push({ x: e.x, y: e.y, kind, t: 0 });
+      ev.push({ type: 'crateDrop', kind, x: e.x, y: e.y });
+    }
+  }
+  void scored;
+}
+
+function groundThings(s, ev) {
+  const p = s.p;
+  for (const g of s.ground) {
+    const y = groundY(s, g.gy);
+    if (y < TOP - 30 || y > BOT + 30 || g.dead) continue;
+    if (g.kind === 'truck') { g.x += g.dir * 0.35; if (g.x < 10 || g.x > W - 10) g.dir *= -1; }
+    if (g.kind === 'flak' && y > TOP && y < BOT - 30) {
+      if (--g.cool <= 0 && high(p)) { s.bursts.push({ x: p.x, y: p.y, t: K.FLAK_WARN }); g.cool = fireGap(s, 95 + Math.floor(s.rand() * 45)); ev.push({ type: 'flak' }); }
+    }
+    if (!low(p)) continue;
+    // each windmill, silo or power line can hit you once, however slowly it passes
+    if (OBST[g.kind] && !g.hit && Math.hypot(p.x - g.x, p.y - y) < OBST[g.kind] + 4 && hurt(s, 'obstacle', ev)) g.hit = true;
+    if (g.kind === 'line' && !g.hit && Math.abs(p.y - y) < 3 && Math.abs(p.x - g.gx) > K.LINE_GAP / 2 - 4 && hurt(s, 'line', ev)) g.hit = true;
+  }
+}
+
+// ---------------------------------------------------------------- the airship
+
+function makeAirship(s) {
+  const st = STAGES[s.stage], parts = [];
+  for (let i = 0; i < st.turrets; i++) parts.push({ kind: 'turret', dx: (i % 2 ? 9 : -9) * (st.turrets > 2 ? 1 : 0), dy: -24 + (48 * i) / Math.max(1, st.turrets - 1), hp: 4, cool: 60 + i * 25 });
+  const eng = st.engines === 3 ? [[-27, -6], [27, -6], [0, -50]] : [[-27, -6], [27, -6]];
+  for (const [dx, dy] of eng) parts.push({ kind: 'engine', dx, dy, hp: 6, cool: 0 });
+  return { x: W / 2, y: TOP - 70, vx: 0.35, parts, launch: 200, dying: 0 };
+}
+const shipLive = a => a.parts.some(q => q.kind === 'turret' && q.hp > 0) ? 'turret' : 'engine';
+
+function airship(s, ev) {
+  const A = s.airship, p = s.p;
+  if (A.dying) {
+    A.y += 0.4; A.dying++;
+    if (A.dying % 12 === 0) ev.push({ type: 'boom', x: A.x + (s.rand() - 0.5) * 40, y: A.y + (s.rand() - 0.5) * 90 });
+    if (A.dying > 150) { s.airship = null; s.phase = 'landing'; s.timer = 180; s.enemies = []; s.bullets = []; s.bursts = []; ev.push({ type: 'landing' }); }
+    return;
+  }
+  if (A.y < TOP + 62) A.y += 0.6;
+  else { A.x += A.vx; if (A.x < 60 || A.x > W - 60) A.vx *= -1; }
+  const live = shipLive(A);
+  for (const q of A.parts) {
+    if (q.hp <= 0 || q.kind !== live) continue;
+    if (q.kind === 'turret' && --q.cool <= 0 && A.y > TOP + 30) { aimAt(s, A.x + q.dx, A.y + q.dy + 6, p.x, p.y); q.cool = fireGap(s, 95 + Math.floor(s.rand() * 40)); ev.push({ type: 'efire' }); }
+  }
+  // With its guns gone, it launches fighters to cover its engines.
+  if (live === 'engine' && --A.launch <= 0) {
+    for (const side of [-1, 1]) s.enemies.push({ kind: 'fighter', x: A.x + side * 30, y: A.y + 30, vx: side * 0.6, vy: 1.3, curve: 0, hp: 1, cool: 40, form: null });
+    s.stats.spawned += 2;
+    A.launch = 240;
+  }
+  if (high(p) && Math.abs(p.x - A.x) < 22 && Math.abs(p.y - A.y) < 56) hurt(s, 'ram', ev);
+}
+
+function hitShip(s, b, ev) {
+  const A = s.airship;
+  if (!A || A.dying || b.low) return false;
+  const live = shipLive(A);
+  for (const q of A.parts) {
+    if (q.hp <= 0 || !overlap(b.x, b.y, [2, 3], A.x + q.dx, A.y + q.dy, BOX[q.kind])) continue;
+    if (q.kind !== live) { ev.push({ type: 'clank', x: b.x, y: b.y }); return true; }
+    q.hp--;
+    ev.push({ type: 'hit', x: b.x, y: b.y });
+    if (q.hp <= 0) {
+      s.score += PTS[q.kind];
+      ev.push({ type: 'part', kind: q.kind, x: A.x + q.dx, y: A.y + q.dy, pts: PTS[q.kind] });
+      if (q.kind === 'engine' && A.parts.every(o => o.kind !== 'engine' || o.hp <= 0)) {
+        A.dying = 1; s.score += PTS.airship;
+        ev.push({ type: 'airshipDown', pts: PTS.airship });
+      }
+    }
+    return true;
+  }
+  // Seen from above, the turrets and engines stand on the hull: a shot that
+  // misses them flies on over it.
+  return false;
+}
+
+// ---------------------------------------------------------------- shots, bullets, flak, crates
+
+function moveShots(s, ev) {
+  for (const b of s.shots) {
+    b.x += b.vx; b.y += b.vy; b.went += K.SHOT_V;
+    if (b.y < TOP - 10) { b.gone = true; continue; }
+    if (b.low) {
+      for (const g of s.ground) {
+        if (g.dead || !BOX[g.kind] || g.kind === 'crate') continue;
+        const gy = groundY(s, g.gy);
+        if (!overlap(b.x, b.y, [2, 3], g.x, gy, BOX[g.kind])) continue;
+        b.gone = true; g.hp--;
+        ev.push({ type: 'hit', x: g.x, y: gy });
+        if (g.hp <= 0) { g.dead = true; s.score += PTS[g.kind]; ev.push({ type: 'blast', kind: g.kind, x: g.x, y: gy, pts: PTS[g.kind] }); }
+        break;
+      }
+      if (!b.gone && b.went >= K.LOW_RANGE) { b.gone = true; ev.push({ type: 'puff', x: b.x, y: b.y }); }
+      continue;
+    }
+    for (const e of s.enemies) if (!e.gone && overlap(b.x, b.y, [2, 3], e.x, e.y, BOX[e.kind])) { b.gone = true; hitEnemy(s, e, 1, ev); break; }
+    if (!b.gone && hitShip(s, b, ev)) b.gone = true;
+  }
+  s.shots = s.shots.filter(b => !b.gone);
+}
+
+function bulletsAndBursts(s, ev) {
+  const p = s.p;
+  for (const b of s.bullets) {
+    b.x += b.vx; b.y += b.vy;
+    if (b.y > BOT + 6 || b.y < TOP - 10 || b.x < -6 || b.x > W + 6) { b.gone = true; continue; }
+    if (!high(p)) continue; // fired at the planes: it passes over a low one
+    if (p.wing && overlap(b.x, b.y, [2, 2], wingX(p), p.y + 4, [4, 3])) { b.gone = true; p.wing = false; ev.push({ type: 'wingLost', x: wingX(p), y: p.y }); continue; }
+    if (overlap(b.x, b.y, [2, 2], p.x, p.y, BOX.plane) && hurt(s, 'bullet', ev)) b.gone = true;
+  }
+  s.bullets = s.bullets.filter(b => !b.gone);
+  for (const f of s.bursts) {
+    if (--f.t > 0) continue;
+    f.gone = true;
+    ev.push({ type: 'burst', x: f.x, y: f.y });
+    if (high(p) && Math.hypot(p.x - f.x, p.y - f.y) < K.FLAK_R) hurt(s, 'flak', ev);
+  }
+  s.bursts = s.bursts.filter(f => !f.gone);
+}
+
+function crates(s, ev) {
+  const p = s.p;
+  for (const c of s.crates) {
+    c.t++; c.y += 0.5; c.x += Math.sin(c.t / 20) * 0.3;
+    if (c.y > BOT + 10) { c.gone = true; continue; }
+    if (Math.abs(p.x - c.x) < 12 && Math.abs(p.y - c.y) < 12) {
+      c.gone = true; s.score += PTS.crate;
+      if (c.kind === 'gun') { if (p.gun < 3) p.gun++; else s.score += PTS.spareGun; }
+      else if (c.kind === 'wing' && !p.wing) p.wing = true;
+      else p.hp = Math.min(K.HEALTH, p.hp + HEAL.crate);
+      ev.push({ type: 'crate', kind: c.kind, x: c.x, y: c.y });
+    }
+  }
+  s.crates = s.crates.filter(c => !c.gone);
+}
+
+// ---------------------------------------------------------------- landing and the tally
+
+function landing(s, ev) {
+  const p = s.p;
+  if (s.phase === 'landing') {
+    p.target = 0;
+    p.a = Math.max(0, p.a - K.ALT_RATE / 2);
+    p.x += Math.sign(W / 2 - p.x) * Math.min(1, Math.abs(W / 2 - p.x));
+    p.y += Math.sign(BOT - 60 - p.y) * Math.min(1, Math.abs(BOT - 60 - p.y));
+    s.scroll += K.SCROLL * Math.max(0, s.timer / 180);
+    if (--s.timer <= 0) {
+      const pct = s.stats.spawned ? Math.round((100 * s.stats.downed) / s.stats.spawned) : 0;
+      const before = p.hp;
+      p.hp = Math.min(K.HEALTH, p.hp + HEAL.landing);
+      s.tally = { farms: s.farms, farmPts: s.farms * PTS.farm, pct, pctPts: pct * PTS.shotPct, repaired: p.hp - before };
+      s.score += s.tally.farmPts + s.tally.pctPts;
+      s.total.downed += s.stats.downed; s.total.spawned += s.stats.spawned;
+      s.phase = 'tally'; s.timer = 300;
+      ev.push({ type: 'tally', ...s.tally });
+    }
+    return;
+  }
+  if (--s.timer <= 0) nextStage(s, ev);
+}
+function skipTally(s) { if (s.phase === 'tally') s.timer = Math.min(s.timer, 1); }
+function nextStage(s, ev = []) {
+  s.stage++;
+  if (s.stage >= STAGES.length) { s.stage = 0; s.round++; }
+  const p = s.p;
+  Object.assign(p, { x: W / 2, y: BOT - 40, a: 1, target: 1, safe: 60 });
+  startStage(s);
+  ev.push({ type: 'stage', stage: s.stage, round: s.round });
+  return ev;
+}
+
+// ---------------------------------------------------------------- the pilot
+
+// The demo's pilot, and the tests' players. `lead` is how many ticks late its
+// hands answer (it allows for that, as a person looks ahead); `miss` is the
+// chance that it never notices a given bullet at all.
+function pilot(s, { lead = 0, miss = 0, rand = Math.random } = {}) {
+  const p = s.p, k = { left: false, right: false, up: false, down: false, fire: false, dive: false };
+  if (s.done || s.phase === 'landing' || s.phase === 'tally') return k;
+  k.fire = true;
+  const isHigh = p.a > K.HIGH_AT, ahead = 90 + lead * K.SCROLL * 2;
+  const onScreen = g => { const y = groundY(s, g.gy); return y > TOP && y < BOT; };
+
+  // What is in the low lane ahead of the plane.
+  const blocked = s.ground.some(g => {
+    const y = groundY(s, g.gy);
+    if (y > p.y + 14 || y < p.y - ahead) return false;
+    if (OBST[g.kind]) return Math.abs(g.x - p.x) < OBST[g.kind] + 14;
+    if (g.kind === 'line') return Math.abs(p.x - g.gx) > K.LINE_GAP / 2 - 10;
+    return false;
+  });
+  const targets = s.ground.filter(g => !g.dead && BOX[g.kind] && onScreen(g) && groundY(s, g.gy) < p.y - 20 && groundY(s, g.gy) > p.y - 140);
+  const airBusy = s.enemies.some(e => e.kind === 'bomber' || e.y > TOP) || s.airship;
+  const wantLow = !blocked && targets.length > 0 && !airBusy;
+  const wantTarget = wantLow ? 0 : 1;
+  if (p.target !== wantTarget && !p.diveHeld) k.dive = true;
+
+  // Where it wants to be.
+  let tx = p.x, ty = BOT - 40;
+  const crate = s.crates.find(c => c.y > TOP + 20);
+  if (crate) { tx = crate.x; ty = Math.max(TOP + 60, Math.min(BOT - 20, crate.y + 10)); }
+  else if (s.airship && !s.airship.dying) {
+    const A = s.airship, live = shipLive(A), q = A.parts.filter(o => o.kind === live && o.hp > 0).sort((a, b) => Math.abs(A.x + a.dx - p.x) - Math.abs(A.x + b.dx - p.x))[0];
+    if (q) tx = A.x + q.dx + A.vx * 20;
+    ty = BOT - 30;
+  } else if (!isHigh || wantLow) {
+    const g = targets.sort((a, b) => groundY(s, b.gy) - groundY(s, a.gy))[0];
+    if (g) tx = g.x;
+  } else {
+    const e = s.enemies.filter(o => o.y > TOP - 10 && o.y < p.y - 30).sort((a, b) => (b.kind === 'bomber') - (a.kind === 'bomber') || b.y - a.y)[0];
+    if (e) tx = e.x + e.vx * 12;
+  }
+
+  // What it must get out of the way of: each of the nine ways the stick can
+  // point, played forward against everything coming, as a good player reads
+  // the screen. A late reaction keeps the old way for `lead` ticks first.
+  const HZ = 30, M = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+  const air = p.a > 0.35, ground = p.a < 0.6;
+  const near = s.bullets.filter(b => {
+    if (b.seen === undefined) b.seen = !miss || rand() >= miss;
+    return b.seen && Math.hypot(b.x - p.x, b.y - p.y) < 130;
+  });
+  const foes = s.enemies.filter(e => Math.abs(e.y - p.y) < 140);
+  const posAt = (mx, my, t) => {
+    const n = mx && my ? Math.SQRT1_2 : 1, l = Math.min(t, lead), m = Math.max(0, t - lead), pn = (p.mx || 0) && (p.my || 0) ? Math.SQRT1_2 : 1;
+    return [Math.max(8, Math.min(W - 8, p.x + (p.mx || 0) * K.SPEED * pn * l + mx * K.SPEED * n * m)), Math.max(TOP + 40, Math.min(BOT - 10, p.y + (p.my || 0) * K.SPEED * pn * l + my * K.SPEED * n * m))];
+  };
+  const danger = (mx, my) => {
+    let d = 0;
+    for (let t = 1; t <= HZ + lead; t += 2) {
+      const [x, y] = posAt(mx, my, t), w = HZ + lead + 6 - t;
+      if (air) {
+        for (const b of near) if (Math.abs(b.x + b.vx * t - x) < 8 && Math.abs(b.y + b.vy * t - y) < 7) d += w;
+        for (const e of foes) if (Math.abs(e.x + e.vx * t - x) < 15 && Math.abs(e.y + e.vy * t - y) < 12) d += w;
+        for (const f of s.bursts) if (Math.abs(f.t - t) <= 1 && Math.hypot(x - f.x, y - f.y) < K.FLAK_R + 4) d += w * 2;
+        if (s.airship && Math.abs(x - s.airship.x) < 26 && Math.abs(y - s.airship.y) < 60) d += w;
+      }
+      if (ground) for (const g of s.ground) {
+        const gy = groundY(s, g.gy) + K.SCROLL * t;
+        if (Math.abs(gy - y) > 20) continue;
+        if (OBST[g.kind] && Math.hypot(g.x - x, gy - y) < OBST[g.kind] + 8) d += w;
+        if (g.kind === 'line' && Math.abs(gy - y) < 4 && Math.abs(x - g.gx) > K.LINE_GAP / 2 - 6) d += w;
+      }
+    }
+    return d;
+  };
+  let best = null;
+  for (const [mx, my] of M) {
+    const [x, y] = posAt(mx, my, 12);
+    const score = danger(mx, my) * 40 + Math.hypot(tx - x, ty - y);
+    if (!best || score < best.score) best = { mx, my, score, d: score > 400 };
+  }
+  // Nowhere safe up among the planes, and the low lane clear: dive under it.
+  if (best.d && p.target === 1 && !blocked && !p.diveHeld && !s.airship) k.dive = true;
+  if (best.mx > 0) k.right = true; else if (best.mx < 0) k.left = true;
+  if (best.my > 0) k.down = true; else if (best.my < 0) k.up = true;
+  return k;
+}
+
+// ---- games/barnstorm/art.js
+// Barnstorm: the pictures. The ground for each stage is painted once as a
+// strip that repeats every 640 pixels; planes are text sprites with a dark
+// outline; shadows are a checkerboard of dark pixels, because the hardware had
+// no transparency.
+
+const TAU = Math.PI * 2;
+const rect = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+function ellipse(g, c, cx, cy, rx, ry) {
+  g.fillStyle = c;
+  for (let dy = -ry; dy <= ry; dy++) { const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (dy * dy) / (ry * ry)))); g.fillRect(Math.round(cx - w), Math.round(cy + dy), w * 2 + 1, 1); }
+}
+const disc = (g, c, cx, cy, r) => ellipse(g, c, cx, cy, r, r);
+function shade(g, c, cx, cy, rx, ry) {
+  g.fillStyle = c; cx = Math.round(cx); cy = Math.round(cy);
+  for (let dy = -ry; dy <= ry; dy++) {
+    const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (dy * dy) / (ry * ry))));
+    for (let dx = -w; dx <= w; dx++) if (((cx + dx + cy + dy) & 1) === 0) g.fillRect(cx + dx, cy + dy, 1, 1);
+  }
+}
+function dashedRing(g, c, cx, cy, r, turn) {
+  g.fillStyle = c;
+  const n = Math.max(12, Math.ceil(r * 6));
+  for (let i = 0; i < n; i++) { if (Math.floor((i / n) * 12 + turn) % 2) continue; const a = (i / n) * TAU; g.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r), 1, 1); }
+}
+const darker = (hex, k) => '#' + [1, 3, 5].map(i => Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * k)).toString(16).padStart(2, '0')).join('');
+function rng(s) { return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }
+const canvasOf = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+
+// ---------------------------------------------------------------- sprites
+
+// Top-down craft are symmetrical: each row is its left half, centre column last.
+const sym = half => half.map(r => r + [...r.slice(0, -1)].reverse().join(''));
+function outlined(rows) {
+  const h = rows.length, w = rows[0].length, src = rows.map(r => r.split('')), out = rows.map(r => r.split(''));
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (src[y][x] !== '.') continue;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const c = src[y + dy] && src[y + dy][x + dx]; if (c && c !== '.') { out[y][x] = 'o'; break; } }
+  }
+  return out.map(r => r.join(''));
+}
+function paint(rows, pal) {
+  const c = canvasOf(rows[0].length, rows.length), g = c.getContext('2d');
+  rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== '.' && pal[ch]) { g.fillStyle = pal[ch]; g.fillRect(x, y, 1, 1); } }));
+  return c;
+}
+const pad = rows => { const w = rows[0].length + 2; return ['.'.repeat(w), ...rows.map(r => '.' + r + '.'), '.'.repeat(w)]; };
+const BIPLANE = sym([
+  '......ppppp', '.........yY', '.........yY', '.yyyyyyyyyy', 'yyyyyyyyyyy', 'yrryyyyyyyb', 'yyyyyyyyyyy',
+  '.YYYYYYYYYY', '.........yY', '.........yY', '.........yY', '........yyY', '......yyyyY', '......YYYYY', '.........yY',
+]);
+const BIPLANE_B = BIPLANE.map((r, i) => (i === 0 ? '........ppppp........' : r));
+const FIGHTER = sym(['.....mmmd', '........d', '........d', 'mmmmmmmmd', 'msmmmmmmc', '.mmmmmmmd', '........d', '.......dd', '.....pppp']);
+const BOMBER = sym([
+  '..........mmmmd', '..............d', '..............d', '.............dd', 'mmmmmmmmmmmmmmd', 'mmsmmmmemmmmmmd', 'mmmmmmmemmmmmmd',
+  '.......e.....dd', '......ppp....cd', '............ddd',
+]);
+const PAL = {
+  me: { o: '#140c08', p: '#e8e8e0', y: '#f2c230', Y: '#c8901a', r: '#c8322a', b: '#6a3a1a' },
+  hurt: { o: '#140c08', p: '#ffffff', y: '#ffffff', Y: '#ffd0d0', r: '#ffffff', b: '#ffffff' },
+  fighter: { o: '#100608', m: '#8a1a2a', d: '#2e2430', s: '#e8e0d0', c: '#d8b040', p: '#d8d8d0' },
+  bomber: { o: '#100608', m: '#5a2a3a', d: '#2a2028', s: '#e8e0d0', e: '#3a3a3a', p: '#c8c8c0', c: '#8ad0e8' },
+};
+const flash = pal => Object.fromEntries(Object.keys(pal).map(k => [k, k === 'o' ? pal.o : '#ffffff']));
+const SHADOW = '#1a2410';
+function makeSprites() {
+  const make = (rows, pal) => paint(outlined(pad(rows)), pal);
+  const mono = rows => paint(pad(rows), Object.fromEntries([...new Set(rows.join(''))].filter(c => c !== '.').map(c => [c, SHADOW])));
+  return {
+    me: [make(BIPLANE, PAL.me), make(BIPLANE_B, PAL.me)], meHurt: make(BIPLANE, PAL.hurt), meShadow: mono(BIPLANE),
+    wing: make(BIPLANE.slice(1).map(r => r), { ...PAL.me, y: '#e8e0c8', Y: '#a89a78' }),
+    fighter: [make(FIGHTER, PAL.fighter), make(FIGHTER.map((r, i) => (i === 8 ? '.......ppp.......' : r)), PAL.fighter)], fighterHit: make(FIGHTER, flash(PAL.fighter)), fighterShadow: mono(FIGHTER),
+    bomber: [make(BOMBER, PAL.bomber), make(BOMBER.map((r, i) => (i === 8 ? r.replace(/ppp/g, '.p.') : r)), PAL.bomber)], bomberHit: make(BOMBER, flash(PAL.bomber)), bomberShadow: mono(BOMBER),
+  };
+}
+// Draw a sprite canvas centred on x, y.
+const put = (g, c, x, y) => g.drawImage(c, Math.round(x - c.width / 2), Math.round(y - c.height / 2));
+
+// ---------------------------------------------------------------- the ground, one strip per stage
+
+const LOOKS = [
+  { fields: ['#6f9a3c', '#88ad48', '#c9b35a', '#a8883e', '#5d8a36', '#b9a24e', '#7c6a3a', '#94b450'], river: 14, trees: 70, farms: 2 },
+  { fields: ['#5d8a36', '#4f7a30', '#6f9a3c', '#88ad48', '#3f6a2a', '#a8883e'], river: 34, trees: 170, farms: 1 },
+  { fields: ['#88ad48', '#c9b35a', '#b9a24e', '#94b450', '#a8883e', '#d8c080'], river: 0, trees: 50, farms: 1, sea: true },
+  { fields: ['#5a7a2a', '#4a6a24', '#6a8a34', '#c8b070', '#b8a060'], river: 0, trees: 120, farms: 0, island: true },
+];
+const seaEdge = y => 196 + 8 * Math.sin((TAU * y * 2) / TILE) + 5 * Math.sin((TAU * y * 5) / TILE);
+const riverX = y => 150 + 30 * Math.sin((TAU * y * 2) / TILE) + 8 * Math.sin((TAU * y * 5) / TILE);
+// Row c of the strip lies TILE - c along the route, so a road the rules put at
+// 180 is painted at row 460.
+const ROAD_ROWS = ROADS.map(r => TILE - r);
+const onRoad = y => ROAD_ROWS.some(r => Math.abs(y - r) < 10);
+
+function paintGround(stage) {
+  const L = LOOKS[stage], c = canvasOf(W, TILE), g = c.getContext('2d');
+  for (const dy of [-TILE, 0, TILE]) {
+    g.save(); g.translate(0, dy);
+    const r = rng(17 + stage * 31);
+    // fields in rows, some ploughed one way, some the other
+    let y = 0;
+    while (y < TILE) {
+      const h = Math.min(TILE - y, 56 + Math.floor(r() * 60));
+      let x = 0;
+      while (x < W) {
+        const w = Math.min(W - x, 44 + Math.floor(r() * 70)), col = L.fields[Math.floor(r() * L.fields.length)], k = r();
+        rect(g, col, x, y, w, h);
+        if (k < 0.4) for (let i = 2; i < w; i += 4) rect(g, darker(col, 0.85), x + i, y, 1, h);
+        else if (k < 0.7) for (let i = 2; i < h; i += 4) rect(g, darker(col, 0.85), x, y + i, w, 1);
+        rect(g, darker(col, 0.62), x, y, w, 1); rect(g, darker(col, 0.62), x, y, 1, h);
+        x += w;
+      }
+      y += h;
+    }
+    // the island's lagoons
+    if (L.island) for (const [cx, cy, rx, ry] of [[70, 90, 34, 22], [170, 330, 30, 26], [80, 560, 40, 20]]) { ellipse(g, '#e0d0a0', cx, cy, rx + 4, ry + 4); ellipse(g, '#2f7aa8', cx, cy, rx, ry); ellipse(g, '#4f9ac8', cx - 6, cy - 4, rx - 12, ry - 10); }
+    // the river
+    if (L.river) for (let yy = 0; yy < TILE; yy++) {
+      const x = riverX(yy), hw = L.river / 2;
+      rect(g, '#d8c890', x - hw - 3, yy, L.river + 6, 1); rect(g, '#3f7fb5', x - hw, yy, L.river, 1);
+      if (yy % 7 === 0) rect(g, '#8cc0e8', x - hw + 3 + (yy % 5), yy, 5, 1);
+    }
+    // the sea, with its beach and surf
+    if (L.sea) for (let yy = 0; yy < TILE; yy++) {
+      const x = seaEdge(yy);
+      rect(g, '#e0d0a0', x - 6, yy, 6, 1); rect(g, '#2f6a9a', x, yy, W - x, 1);
+      if ((yy + Math.floor(x)) % 9 === 0) rect(g, '#e8f4ff', x + 1, yy, 3, 1);
+      if (yy % 11 === 0) rect(g, '#5a9ad0', x + 12 + (yy * 7) % 30, yy, 6, 1);
+    }
+    // the roads, with bridges or piers where they meet water
+    for (const ry of ROAD_ROWS) {
+      rect(g, '#b59a6a', 0, ry - 3, W, 7); rect(g, '#8a7448', 0, ry - 2, W, 1); rect(g, '#8a7448', 0, ry + 2, W, 1);
+      if (L.river) { const bx = riverX(ry); rect(g, '#3a2a1a', bx - L.river / 2 - 6, ry - 6, L.river + 12, 13); rect(g, '#8a7a6a', bx - L.river / 2 - 5, ry - 5, L.river + 10, 11); rect(g, '#5a4a3a', bx - L.river / 2 - 5, ry - 5, L.river + 10, 1); rect(g, '#5a4a3a', bx - L.river / 2 - 5, ry + 5, L.river + 10, 1); }
+      if (L.sea) { const sx = seaEdge(ry); rect(g, '#5a3a1a', sx - 2, ry - 4, W - sx + 2, 9); rect(g, '#8a6a3a', sx - 2, ry - 3, W - sx + 2, 7); for (let x = sx; x < W; x += 4) rect(g, '#5a3a1a', x, ry - 3, 1, 7); }
+    }
+    // trees, or palms on the island, lit from the top left
+    for (let i = 0; i < L.trees; i++) {
+      const x = r() * W, yy = r() * TILE, rr = 3 + Math.floor(r() * 4);
+      if (onRoad(yy) || (L.river && Math.abs(x - riverX(yy)) < L.river / 2 + 8) || (L.sea && x > seaEdge(yy) - 10)) continue;
+      if (L.island) { disc(g, '#1e3214', x + 3, yy + 3, 2); for (let k = 0; k < 5; k++) { const a = (k * TAU) / 5 + i; for (let s = 1; s < rr + 2; s++) rect(g, s < 3 ? '#4a7a2a' : '#2f5a1c', x + Math.cos(a) * s, yy + Math.sin(a) * s, 2, 1); } rect(g, '#8a6a3a', x, yy, 2, 2); continue; }
+      disc(g, '#24381a', x + 3, yy + 3, rr); disc(g, '#2f5a24', x, yy, rr); disc(g, '#4f7f34', x - 1, yy - 1, Math.max(1, rr - 2));
+    }
+    // farms: a barn, a house and a silo in their yard
+    const FARMS = [[48, 100], [40, 380], [150, 560]];
+    for (let i = 0; i < L.farms; i++) {
+      const [fx, fy] = FARMS[i];
+      rect(g, '#a8905e', fx - 16, fy - 14, 64, 38);
+      rect(g, '#2e3a1c', fx + 3, fy + 3, 24, 15); rect(g, '#a8322a', fx, fy, 24, 15); rect(g, '#d8503a', fx, fy + 6, 24, 2); rect(g, '#7a2018', fx, fy + 14, 24, 1);
+      rect(g, '#2e3a1c', fx + 31, fy - 7, 16, 12); rect(g, '#7a6a5a', fx + 28, fy - 10, 16, 12); rect(g, '#9a8a7a', fx + 28, fy - 5, 16, 2);
+    }
+    // the coast's town by the sea road
+    if (L.sea) for (let i = 0; i < 6; i++) { const x = 100 + (i % 3) * 26, yy = 440 + Math.floor(i / 3) * 18 - (i % 2) * 6, roof = ['#a8322a', '#6a6a72', '#c87a3a'][i % 3]; rect(g, '#3a4a2a', x + 3, yy + 3, 18, 12); rect(g, roof, x, yy, 18, 12); rect(g, darker(roof, 1.3), x, yy + 5, 18, 1); }
+    // the pirates' hangars and runway on the island
+    if (L.island) {
+      rect(g, '#6a6a6a', 12, 0, 26, TILE); for (let yy = 4; yy < TILE; yy += 18) rect(g, '#e8e8e8', 24, yy, 2, 9);
+      for (const [hx, hy] of [[150, 40], [140, 250], [170, 420]]) { rect(g, '#2a2a24', hx + 4, hy + 4, 40, 24); rect(g, '#8a8a8a', hx, hy, 40, 24); for (let k = 2; k < 40; k += 4) rect(g, '#6a6a6a', hx + k, hy, 1, 24); rect(g, '#a02a2a', hx, hy + 10, 40, 3); }
+    }
+    g.restore();
+  }
+  return c;
+}
+
+// ---------------------------------------------------------------- things on the ground
+
+function drawFlak(g, x, y, aim, dead) {
+  if (dead) { disc(g, '#2a2420', x, y, 7); disc(g, '#4a443e', x - 1, y - 1, 3); return; }
+  disc(g, '#2e3a1c', x + 2, y + 2, 7); disc(g, '#c8b88a', x, y, 7); disc(g, '#a8986a', x, y, 5); disc(g, '#4a4a40', x, y, 3);
+  for (let s = 2; s < 9; s++) rect(g, '#2a2a24', x + Math.cos(aim) * s, y + Math.sin(aim) * s, 2, 2);
+}
+function drawTruck(g, x, y, dir, dead) {
+  if (dead) { disc(g, '#2a2420', x, y, 6); rect(g, '#151210', x - 5, y - 2, 10, 4); return; }
+  rect(g, '#2e3a1c', x - 5, y - 1, 14, 7);
+  rect(g, '#140c08', x - 8, y - 4, 16, 8); rect(g, '#3a3a3a', x - 7, y - 3, 10, 6); rect(g, '#7a1a1a', x - 7, y - 1, 10, 1);
+  rect(g, '#5a2a2a', dir > 0 ? x + 3 : x - 7, y - 3, 4, 6); rect(g, '#8ad0e8', dir > 0 ? x + 5 : x - 7, y - 2, 1, 4);
+}
+function drawDump(g, x, y, dead) {
+  if (dead) { disc(g, '#151210', x, y, 9); disc(g, '#3a3632', x + 2, y - 1, 4); return; }
+  for (const [dx, dy] of [[-4, -3], [3, -3], [-4, 4], [3, 4], [0, 0]]) { disc(g, '#2e3a1c', x + dx + 2, y + dy + 2, 3); disc(g, '#140c08', x + dx, y + dy, 4); disc(g, (dx + dy) % 2 ? '#c8322a' : '#d8a830', x + dx, y + dy, 3); rect(g, '#ffffff', x + dx - 1, y + dy - 1, 1, 1); }
+}
+function drawWindmill(g, x, y, turn) {
+  disc(g, '#2e3a1c', x + 3, y + 3, 5); disc(g, '#140c08', x, y, 5); disc(g, '#9a8a7a', x, y, 4); disc(g, '#b8a898', x - 1, y - 1, 2);
+  for (let k = 0; k < 4; k++) { const a = turn + (k * TAU) / 4; for (let s = 4; s < 11; s++) rect(g, '#e8e0d0', x + Math.cos(a) * s, y + Math.sin(a) * s, 2, 2); }
+}
+function drawSilo(g, x, y) { disc(g, '#2e3a1c', x + 3, y + 3, 7); disc(g, '#140c08', x, y, 7); disc(g, '#8a8a8a', x, y, 6); disc(g, '#b8b8b8', x - 1, y - 1, 4); disc(g, '#d8d8d8', x - 2, y - 2, 2); }
+// A power line across the screen, with its one gap between two pylons.
+function drawLine(g, y, gx) {
+  const a = gx - K.LINE_GAP / 2, b = gx + K.LINE_GAP / 2;
+  for (const [x0, x1] of [[0, a], [b, W]]) { rect(g, SHADOW, x0, y + 4, x1 - x0, 1); rect(g, '#1a1a1a', x0, y - 1, x1 - x0, 1); rect(g, '#1a1a1a', x0, y + 1, x1 - x0, 1); }
+  for (const px of [a, b]) { rect(g, SHADOW, px - 2, y + 2, 6, 6); rect(g, '#140c08', px - 3, y - 3, 7, 7); rect(g, '#7a7a7a', px - 2, y - 2, 5, 5); rect(g, '#140c08', px, y - 2, 1, 5); rect(g, '#140c08', px - 2, y, 5, 1); }
+}
+
+// ---------------------------------------------------------------- the airship
+
+function drawAirship(g, A, clock, flashParts) {
+  const { x, y } = A;
+  ellipse(g, '#2a2c22', x, y, 23, 57); ellipse(g, '#8a8f7a', x, y, 22, 56); ellipse(g, '#a8ac94', x - 5, y, 14, 52); ellipse(g, '#c4c8b0', x - 11, y, 3, 40);
+  for (let k = -48; k <= 48; k += 10) { const w = Math.round(22 * Math.sqrt(1 - (k * k) / (56 * 56))); rect(g, '#6a6e5a', x - w, y + k, w * 2 + 1, 1); }
+  rect(g, '#a02a2a', x - 21, y + 34, 43, 4);
+  // tail fins at the top
+  for (const d of [-1, 1]) { rect(g, '#2a2c22', x + d * 16 - (d < 0 ? 10 : 0), y - 56, 10, 16); rect(g, '#6a6e5a', x + d * 16 - (d < 0 ? 9 : 0), y - 55, 9, 14); }
+  for (const q of A.parts) {
+    const px = x + q.dx, py = y + q.dy, lit = flashParts.has(q);
+    if (q.kind === 'turret') {
+      if (q.hp <= 0) { disc(g, '#151210', px, py, 5); rect(g, '#3a3632', px - 2, py - 2, 3, 3); continue; }
+      disc(g, '#140c08', px, py, 5); disc(g, lit ? '#ffffff' : '#3a3a34', px, py, 4); disc(g, '#5a5a50', px - 1, py - 1, 2); rect(g, '#2a2a24', px - 1, py + 3, 2, 6);
+    } else {
+      if (q.hp <= 0) { ellipse(g, '#151210', px, py, 5, 8); continue; }
+      ellipse(g, '#140c08', px, py, 6, 9); ellipse(g, lit ? '#ffffff' : '#5a5e4a', px, py, 5, 8); ellipse(g, '#7a7e6a', px - 1, py - 2, 2, 5);
+      rect(g, clock % 4 < 2 ? '#e8e8e0' : '#a8a8a0', px - 7, py + 9, 15, 1);
+    }
+  }
+}
+
+// ---------------------------------------------------------------- crates, clouds, the HUD's farms
+
+function drawCrate(g, c, text) {
+  const ink = c.kind === 'gun' ? '#d8a830' : c.kind === 'wing' ? '#4fa8ff' : '#3fd46b';
+  ellipse(g, '#f0f0e8', c.x, c.y - 12, 9, 4); rect(g, '#f0f0e8', c.x - 9, c.y - 12, 19, 2);
+  for (const d of [-6, 0, 6]) { rect(g, '#c8302a', c.x + d - 1, c.y - 15, 2, 4); rect(g, '#c8c8c0', c.x + d * 0.6, c.y - 9, 1, 5); }
+  rect(g, '#140c08', c.x - 6, c.y - 4, 13, 11); rect(g, ink, c.x - 5, c.y - 3, 11, 9);
+  text(g, c.kind === 'gun' ? 'G' : c.kind === 'wing' ? 'W' : 'R', c.x - 2, c.y - 2, '#140c08');
+}
+function drawCloud(g, cx, cy) {
+  for (const [dx, dy, r] of [[0, 0, 14], [-14, 6, 10], [14, 5, 11], [6, -8, 9]]) shade(g, SHADOW, cx + dx + 22, cy + dy + 28, r, r);
+  for (const [dx, dy, r] of [[0, 0, 14], [-14, 6, 10], [14, 5, 11], [6, -8, 9]]) disc(g, '#dfe8f0', cx + dx, cy + dy + 2, r);
+  for (const [dx, dy, r] of [[0, 0, 14], [-14, 6, 10], [14, 5, 11], [6, -8, 9]]) disc(g, '#ffffff', cx + dx - 1, cy + dy - 1, r - 2);
+}
+function drawFarmIcon(g, x, y, standing) {
+  if (!standing) { rect(g, '#3a3632', x, y + 2, 7, 4); rect(g, '#ff8a1e', x + 2, y, 3, 2); return; }
+  rect(g, '#c8322a', x, y + 2, 7, 4); rect(g, '#e8e0d0', x + 1, y, 5, 2); rect(g, '#140c08', x + 3, y + 4, 1, 2);
+}
+
+// ---- games/barnstorm/game.js
+const TICK_MS = 1000 / 60;
+const DEMO_TICKS = 60 * 45;
+const ENTRY_AT = initialsLayout(W, 110);
+
+const INK = {
+  red: '#ff3b3b', white: '#ffffff', yellow: '#ffd23f', orange: '#ff8a1e', green: '#3fd46b',
+  cyan: '#5eeaf5', pink: '#ff5fb8', grey: '#8f8fb0', dim: '#4a4a6a', sky: '#9fe8ff',
+};
+const ROW_INKS = ['#ff3b3b', '#ff8a1e', '#ffd23f', '#3fd46b', '#5eeaf5', '#8f7bff', '#ff5fb8', '#ff8a1e', '#ffd23f', '#3fd46b'];
+const LOGO_INK = ['#fff3c0', '#ffe080', '#ffd23f', '#ffb02e', '#ff8a1e', '#e0602a', '#a83c2a'];
+const RANKS = ['1ST', '2ND', '3RD', '4TH', '5TH', '6TH', '7TH', '8TH', '9TH', '10TH'];
+
+// Invented initials, so a first visit has a table to beat.
+const DEFAULT_SCORES = [
+  ['ACE', 40000], ['HAY', 32000], ['LUP', 25000], ['BRN', 19000], ['SKY', 14000],
+  ['PRP', 10000], ['WND', 7000], ['SLO', 4500], ['CRP', 2500], ['FLD', 1000],
+].map(([n, s]) => ({ n, s }));
+
+const cabinet = cabinetMode(), dress = cabinetDressing();
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const canvas = document.getElementById('c');
+const screen = makeScreen({ canvas, stage: document.getElementById('stage'), frame: document.getElementById('screen'), w: W, h: H, crtKey: 'lk.arcade.crt' });
+const ctx = screen.ctx;
+const sound = makeSound('lk.arcade.mute');
+const propHum = sound.drone({ cutoff: 300, vol: 0.05 });
+const scores = makeScores('lk.barnstorm.scores', DEFAULT_SCORES);
+
+const SPR = makeSprites();
+const GROUND = [];
+const groundOf = stage => GROUND[stage] || (GROUND[stage] = paintGround(stage));
+
+let s = newGame();
+let mode = 'attract', page = 'title', pageT = 0, clock = 0, timer = 0;
+let demo = false, demoT = 0, entry = null, highlight = -1, pausedFrom = null;
+let bits = [], pops = [], note = null, shake = 0, divePulse = false;
+const flashT = new Map();
+
+const SFX = {
+  start: () => { sound.tune([[392, 0.1], [523, 0.1], [659, 0.1], [784, 0.25]], { vol: 0.045 }); sound.tune([[98, 0.3], [131, 0.4]], { type: 'triangle', vol: 0.12 }); },
+  fire: () => sound.note(880, 0.03, { to: 660, vol: 0.015 }),
+  dive: () => sound.note(700, 0.35, { to: 260, vol: 0.03 }),
+  climb: () => sound.note(260, 0.35, { to: 700, vol: 0.03 }),
+  hit: () => sound.note(1100, 0.03, { vol: 0.02 }),
+  down: () => sound.noise(0.25, { vol: 0.16, cutoff: 1200 }),
+  blast: () => { sound.noise(0.4, { vol: 0.22, cutoff: 700 }); sound.note(110, 0.3, { to: 50, type: 'triangle', vol: 0.08 }); },
+  hurt: () => { sound.noise(0.2, { vol: 0.2, cutoff: 600 }); sound.note(180, 0.2, { to: 90, type: 'triangle', vol: 0.1 }); },
+  efire: () => sound.note(500, 0.04, { vol: 0.012 }),
+  flak: () => sound.note(160, 0.08, { vol: 0.03 }),
+  burst: () => sound.noise(0.3, { vol: 0.18, cutoff: 500 }),
+  crateDrop: () => sound.tune([[784, 0.06], [988, 0.06], [1175, 0.1]], { vol: 0.035 }),
+  crate: () => sound.tune([[523, 0.06], [659, 0.06], [784, 0.06], [1047, 0.14]], { vol: 0.045 }),
+  wingLost: () => sound.note(440, 0.3, { to: 220, vol: 0.04 }),
+  farmLost: () => sound.tune([[330, 0.15], [262, 0.3]], { type: 'triangle', vol: 0.1 }),
+  airship: () => sound.tune([[147, 0.4], [139, 0.4], [131, 0.8]], { type: 'triangle', vol: 0.14 }),
+  part: () => { sound.noise(0.5, { vol: 0.25, cutoff: 900 }); },
+  airshipDown: () => { sound.noise(1.2, { vol: 0.3, cutoff: 600 }); sound.tune([[392, 0.1], [523, 0.1], [659, 0.3]], { vol: 0.045, at: 0.6 }); },
+  tally: () => sound.tune([[523, 0.12], [659, 0.12], [784, 0.12], [1047, 0.4]], { vol: 0.05 }),
+  over: () => sound.tune([[392, 0.22], [349, 0.22], [311, 0.22], [262, 0.7]], { type: 'triangle', vol: 0.12 }),
+  blip: () => sound.note(988, 0.05, { vol: 0.04 }),
+};
+// The demo plays silently: nobody asked for noise from a screen they are not using.
+function play(name) { if (!demo && SFX[name]) SFX[name](); }
+
+// ---------------------------------------------------------------- the game
+
+function newRun(isDemo) {
+  demo = isDemo; demoT = 0; highlight = -1;
+  s = newGame();
+  bits = []; pops = []; note = null; shake = 0; divePulse = false; drag = null;
+  flashT.clear();
+  mode = 'ready'; timer = isDemo ? 60 : 150;
+  if (!isDemo) play('start');
+}
+function endDemo() { demo = false; propHum(false); toAttract('scores'); }
+function toAttract(p) { mode = 'attract'; page = p; pageT = 0; demo = false; entry = null; propHum(false); }
+
+function burst(x, y, n, inks, speed = 2) {
+  for (let i = 0; i < (reduceMotion ? Math.min(n, 6) : n); i++) {
+    const a = Math.random() * Math.PI * 2, sp = 0.3 + Math.random() * speed;
+    bits.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, ink: inks[i % inks.length] });
+  }
+}
+function pop(x, y, str, ink) { pops.push({ x, y, s: str, ink, t: 50 }); }
+function say(str, ink, t = 110) { note = { s: str, ink, t }; }
+const stageTitle = st => 'STAGE ' + (st + 1) + '  ' + STAGES[st].name;
+
+function playTick() {
+  if (demo && ++demoT > DEMO_TICKS) { endDemo(); return; }
+  const h = input.held, dk = dragKeys();
+  const keys = demo ? pilot(s) : { left: h.left || dk.left, right: h.right || dk.right, up: h.up || dk.up, down: h.down || dk.down, fire: h.fire || !!drag, dive: divePulse };
+  divePulse = false;
+  for (const e of step(s, keys)) {
+    play(e.type);
+    switch (e.type) {
+      case 'hit': if (e.x != null) burst(e.x, e.y, 3, [INK.white, INK.yellow], 1); break;
+      case 'down': burst(e.x, e.y, e.kind === 'bomber' ? 26 : 12, [INK.yellow, INK.orange, INK.white, '#5a5450']); pop(e.x, e.y, String(e.pts), INK.white); shake = reduceMotion ? 0 : (e.kind === 'bomber' ? 5 : 2); break;
+      case 'blast': burst(e.x, e.y, e.kind === 'dump' ? 30 : 14, [INK.yellow, INK.orange, INK.red, '#3a3632']); pop(e.x, e.y - 8, String(e.pts), INK.yellow); shake = reduceMotion ? 0 : 3; break;
+      case 'puff': bits.push({ x: e.x, y: e.y, vx: 0, vy: 0.4, life: 0.6, ink: '#8a7a5a' }); break;
+      case 'hurt': burst(e.x, e.y, 10, [INK.red, INK.white]); shake = reduceMotion ? 0 : 5; break;
+      case 'burst': burst(e.x, e.y, 14, ['#2a2420', '#5a5450', INK.orange]); break;
+      case 'crateDrop': say('A CRATE. FLY INTO IT', INK.yellow, 90); break;
+      case 'crate': pop(e.x, e.y - 10, e.kind === 'gun' ? (s.p.gun === 3 ? 'THREE GUNS' : 'TWO GUNS') : e.kind === 'wing' ? 'WINGMAN' : '+' + HEAL.crate + ' REPAIR', INK.green); break;
+      case 'wingLost': burst(e.x, e.y, 10, [INK.white, INK.orange]); say('YOUR WINGMAN IS DOWN', INK.orange, 90); break;
+      case 'farmLost': say(e.farms ? 'A BOMBER GOT THROUGH. A FARM BURNS' : 'THE LAST FARM BURNS', INK.red, 130); break;
+      case 'airship': say('THE PIRATE AIRSHIP', INK.orange, 150); break;
+      case 'part': burst(e.x, e.y, 24, [INK.yellow, INK.orange, INK.white]); pop(e.x, e.y, String(e.pts), INK.white); shake = reduceMotion ? 0 : 6; say(e.kind === 'turret' ? 'TURRET DOWN' : 'ENGINE DOWN', INK.yellow, 70); break;
+      case 'boom': burst(e.x, e.y, 18, [INK.yellow, INK.orange, '#3a3632']); shake = reduceMotion ? 0 : 6; break;
+      case 'airshipDown': say('THE AIRSHIP IS GOING DOWN', INK.green, 150); break;
+      case 'landing': propHum(false); say('LAND IN THE HAYFIELD', INK.cyan, 180); break;
+      case 'stage': say(stageTitle(e.stage) + (e.round ? '  ROUND ' + (e.round + 1) : ''), INK.cyan, 150); if (!demo) propHum(true); break;
+      case 'over': propHum(false); if (demo) { endDemo(); return; } mode = 'over'; timer = 200; play('over'); return;
+    }
+  }
+}
+
+function afterOver() {
+  if (scores.qualifies(s.score)) { entry = { letters: [0, 0, 0], pos: 0, timer: 60 * 30 }; mode = 'entry'; }
+  else toAttract('scores');
+}
+function saveEntry() {
+  const name = entry.letters.map(i => ENTRY_LETTERS[i]).join('');
+  highlight = scores.add(name, s.score);
+  toAttract('scores');
+}
+
+// ---------------------------------------------------------------- input
+
+// On a phone: drag anywhere on the screen and the plane follows the finger,
+// firing while it is down. The DIVE button dives or climbs.
+let drag = null;
+function dragKeys() {
+  const k = { left: false, right: false, up: false, down: false };
+  if (!drag || mode !== 'play') return k;
+  const tx = drag.px + (drag.x - drag.x0) * 1.3, ty = drag.py + (drag.y - drag.y0) * 1.3;
+  if (tx > s.p.x + 1.5) k.right = true; else if (tx < s.p.x - 1.5) k.left = true;
+  if (ty > s.p.y + 1.5) k.down = true; else if (ty < s.p.y - 1.5) k.up = true;
+  return k;
+}
+const toGame = e => { const r = canvas.getBoundingClientRect(); return [((e.clientX - r.left) * W) / r.width, ((e.clientY - r.top) * H) / r.height]; };
+canvas.addEventListener('pointermove', e => { if (!drag) return; [drag.x, drag.y] = toGame(e); });
+for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) canvas.addEventListener(ev, () => { drag = null; });
+
+for (const b of document.querySelectorAll('[data-dive]')) {
+  b.addEventListener('pointerdown', e => {
+    e.preventDefault(); sound.wake();
+    if (mode === 'attract' || demo) { newRun(false); return; }
+    if (mode === 'entry') { onDir('down'); return; }
+    divePulse = true;
+  });
+  b.addEventListener('contextmenu', e => e.preventDefault());
+}
+
+function onAction(action) {
+  if (action === 'crt') { screen.toggleCrt(); syncToggles(); return; }
+  if (action === 'mute') { sound.toggleMute(); syncToggles(); return; }
+  if (action === 'back') { toAttract('title'); return; }
+  if (action === 'pause') {
+    if (mode === 'paused') { mode = pausedFrom; if (!demo && mode === 'play') propHum(true); return; }
+    if (!demo && ['ready', 'play'].includes(mode)) { pausedFrom = mode; mode = 'paused'; propHum(false); }
+    return;
+  }
+  if (mode === 'attract' || demo) { newRun(false); return; }
+  if (mode === 'paused') { mode = pausedFrom; return; }
+  if (mode === 'over') { timer = 0; return; }
+  if (mode === 'entry') { confirmLetter(); return; }
+  if (mode === 'play' && s.phase === 'tally') skipTally(s);
+  // in play, Space and the FIRE button are the guns, read from input.held
+}
+function onKey(code) {
+  if (!['KeyZ', 'KeyX', 'ShiftLeft', 'ShiftRight'].includes(code)) return false;
+  if (mode === 'play' || mode === 'ready') divePulse = true;
+  return true;
+}
+function confirmLetter() {
+  play('blip');
+  entry.pos++;
+  if (entry.pos >= 3) saveEntry();
+}
+function onDir(dir) {
+  if (mode !== 'entry') return;
+  const n = ENTRY_LETTERS.length, i = entry.pos;
+  if (dir === 'up') { entry.letters[i] = (entry.letters[i] + 1) % n; play('blip'); }
+  else if (dir === 'down') { entry.letters[i] = (entry.letters[i] + n - 1) % n; play('blip'); }
+  else if (dir === 'right') confirmLetter();
+  else if (dir === 'left' && entry.pos > 0) { entry.pos--; play('blip'); }
+}
+function onPoint(x, y) {
+  if (mode === 'entry' && input.touch) {
+    const a = tapInitials(entry, ENTRY_AT, x, y);
+    if (a === 'next') confirmLetter(); else onDir(a);
+    return true;
+  }
+  if (mode === 'play' && !demo) {
+    if (s.phase === 'tally') { skipTally(s); return true; }
+    drag = { x0: x, y0: y, x, y, px: s.p.x, py: s.p.y };
+    return true;
+  }
+  return false;
+}
+
+const input = makeInput({ screen: canvas, onAction, onDir, onPoint, onKey, onAny: () => sound.wake() });
+
+const crtBtn = document.querySelector('[data-action="crt"]');
+const muteBtn = document.querySelector('[data-action="mute"]');
+function syncToggles() {
+  crtBtn.textContent = 'CRT ' + (screen.crt ? 'on' : 'off');
+  crtBtn.setAttribute('aria-pressed', String(screen.crt));
+  muteBtn.textContent = 'Sound ' + (sound.muted ? 'off' : 'on');
+  muteBtn.setAttribute('aria-pressed', String(!sound.muted));
+}
+syncToggles();
+
+// A phone that locks or switches app mid-flight comes back paused.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && !demo && ['ready', 'play'].includes(mode)) { pausedFrom = mode; mode = 'paused'; propHum(false); }
+});
+
+// ---------------------------------------------------------------- drawing
+
+const blinkOn = (rate = 32) => reduceMotion || ((clock / rate) | 0) % 2 === 0;
+const prompt = () => (cabinet ? 'INSERT COIN' : input.touch ? 'TAP START' : 'PRESS SPACE');
+
+// The ground: row c of the painted strip lies TILE - c ahead along the route.
+function drawGround(g, stage, scroll) {
+  const y0 = TOP + (((scroll % TILE) + TILE) % TILE) - TILE, strip = groundOf(stage);
+  g.drawImage(strip, 0, y0); g.drawImage(strip, 0, y0 + TILE);
+}
+
+function drawGroundThings(g) {
+  for (const t of s.ground) {
+    const y = groundY(s, t.gy);
+    if (y < TOP - 20 || y > BOT + 20) continue;
+    if (t.kind === 'flak') drawFlak(g, t.x, y, Math.atan2(s.p.y - y, s.p.x - t.x), t.dead);
+    else if (t.kind === 'truck') drawTruck(g, t.x, y, t.dir, t.dead);
+    else if (t.kind === 'dump') drawDump(g, t.x, y, t.dead);
+    else if (t.kind === 'windmill') drawWindmill(g, t.x, y, clock / 14);
+    else if (t.kind === 'silo') drawSilo(g, t.x, y);
+    else if (t.kind === 'line') drawLine(g, y, t.gx);
+  }
+}
+
+function drawMe(g) {
+  const p = s.p, off = 3 + Math.round(12 * p.a);
+  put(g, SPR.meShadow, p.x + off, p.y + off + 2);
+  const flick = p.safe > 0 && clock % 6 < 3;
+  put(g, flick ? SPR.meHurt : SPR.me[(clock >> 1) & 1], p.x, p.y);
+  if (p.wing) { put(g, SPR.meShadow, wingX(p) + off, p.y + 4 + off); put(g, SPR.wing, wingX(p), p.y + 4); }
+}
+
+function drawField() {
+  const p = s.p;
+  ctx.save();
+  if (shake > 0.5) ctx.translate(Math.round((Math.random() - 0.5) * shake), Math.round((Math.random() - 0.5) * shake));
+  drawGround(ctx, s.stage, s.scroll);
+  drawGroundThings(ctx);
+  for (const b of s.shots) if (b.low) rect(ctx, '#ffb030', b.x, b.y, 1, 3);
+  // A plane flying low is drawn under everything in the air: their fire passes over it.
+  if (p.a < 0.5) drawMe(ctx);
+  // shadows of what flies high
+  for (const e of s.enemies) put(ctx, e.kind === 'bomber' ? SPR.bomberShadow : SPR.fighterShadow, e.x + 12, e.y + 16);
+  if (s.airship) shade(ctx, SHADOW, s.airship.x + 26, s.airship.y + 34, 22, 56);
+  for (const e of s.enemies) {
+    const hit = (flashT.get(e) || 0) > 0;
+    if (e.kind === 'bomber') put(ctx, hit ? SPR.bomberHit : SPR.bomber[(clock >> 1) & 1], e.x, e.y);
+    else put(ctx, hit ? SPR.fighterHit : SPR.fighter[(clock >> 1) & 1], e.x, e.y);
+  }
+  if (s.airship) {
+    const lit = new Set(s.airship.parts.filter(q => (flashT.get(q) || 0) > 0));
+    drawAirship(ctx, s.airship, clock, lit);
+  }
+  for (const b of s.shots) if (!b.low) { rect(ctx, '#fff3a0', b.x, b.y, 1, 4); rect(ctx, '#ffffff', b.x, b.y, 1, 1); }
+  for (const b of s.bullets) { rect(ctx, '#140c08', b.x - 2, b.y - 2, 4, 4); rect(ctx, '#ff9a3a', b.x - 1, b.y - 1, 3, 3); rect(ctx, '#ffffff', b.x, b.y, 1, 1); }
+  // flak: a ring marks where the burst will come, closing as it nears
+  for (const f of s.bursts) {
+    const r = K.FLAK_R * (0.45 + (0.55 * f.t) / K.FLAK_WARN);
+    if (f.t > 14 || clock % 4 < 2) dashedRing(ctx, f.t > 14 ? '#ff5a50' : '#ffffff', f.x, f.y, r, clock / 6);
+    rect(ctx, '#ff5a50', f.x, f.y, 1, 1);
+  }
+  if (p.a >= 0.5) drawMe(ctx);
+  for (const c of s.crates) drawCrate(ctx, c, text);
+  for (const b of bits) rect(ctx, b.life > 0.5 ? b.ink : '#3a3632', b.x, b.y, 1, 1);
+  // clouds, far above everything
+  for (let i = Math.floor((s.scroll * 1.3) / 700) - 1; i <= Math.floor((s.scroll * 1.3) / 700) + 1; i++) {
+    if (i < 1) continue;
+    const cy = TOP + s.scroll * 1.3 - i * 700, cx = 30 + ((i * 97) % 180);
+    if (cy > TOP - 40 && cy < BOT + 40) drawCloud(ctx, cx, cy);
+  }
+  for (const q of pops) text(ctx, q.s, Math.round(q.x), Math.round(q.y), q.t > 12 || blinkOn(4) ? q.ink : INK.dim, { align: 'center' });
+  ctx.restore();
+}
+
+function banner(lines, y) {
+  const wide = Math.max(...lines.map(([s0]) => s0.length)) * 6 + 10;
+  ctx.fillStyle = '#000';
+  ctx.fillRect(Math.floor((W - wide) / 2), y - 5, wide, lines.length * 12 + 7);
+  lines.forEach(([s0, ink], i) => text(ctx, s0, W / 2, y + i * 12, ink, { align: 'center' }));
+}
+
+function drawHud() {
+  rect(ctx, '#000', 0, 0, W, TOP);
+  rect(ctx, '#000', 0, BOT, W, H - BOT);
+  const hi = Math.max(scores.top, demo ? 0 : s.score);
+  text(ctx, String(mode === 'attract' ? 0 : s.score).padStart(6, '0'), 4, 5, INK.white);
+  text(ctx, 'HI ' + hi, 128, 5, INK.red, { align: 'center' });
+  if (mode === 'attract' || mode === 'entry') { if (mode === 'attract') text(ctx, 'LEON KARSTEN 2026', W / 2, BOT + 4, INK.dim, { align: 'center' }); return; }
+  text(ctx, 'STAGE ' + (s.stage + 1), W - 4, 5, INK.sky, { align: 'right' });
+  const p = s.p;
+  rect(ctx, '#24243a', 4, BOT + 4, 60, 6);
+  rect(ctx, p.hp <= 25 ? (blinkOn(8) ? INK.red : '#7a1a1a') : p.hp <= 50 ? INK.yellow : INK.green, 4, BOT + 4, Math.round((60 * p.hp) / K.HEALTH), 6);
+  const farms = STAGES[s.stage].farms;
+  for (let i = 0; i < farms; i++) drawFarmIcon(ctx, 72 + i * 9, BOT + 4, i < s.farms);
+  for (let i = 0; i < p.gun; i++) rect(ctx, '#d8a830', 132 + i * 4, BOT + 3, 2, 8);
+  if (p.wing) text(ctx, 'W', 146, BOT + 4, INK.cyan);
+  const isLow = p.a < 0.5;
+  text(ctx, isLow ? 'LOW' : 'HIGH', W - 4, BOT + 4, isLow ? INK.orange : INK.sky, { align: 'right' });
+  rect(ctx, '#24243a', 170, BOT + 5, 30, 4); rect(ctx, isLow ? INK.orange : INK.sky, 170, BOT + 5, Math.max(2, Math.round(30 * p.a)), 4);
+}
+
+function drawTitle() {
+  drawGround(ctx, 0, clock * K.SCROLL * 2);
+  const x = W / 2 + Math.sin(clock / 70) * 50, y = 236 + Math.sin(clock / 33) * 6;
+  put(ctx, SPR.meShadow, x + 15, y + 17); put(ctx, SPR.me[(clock >> 1) & 1], x, y);
+  for (const [dx, dy] of [[0, 0], [-16, -12], [16, -12]]) put(ctx, SPR.fighter[(clock >> 1) & 1], W / 2 + dx + Math.sin(clock / 50) * 30, 168 + dy);
+  rect(ctx, '#000', 0, TOP + 6, W, 74);
+  text(ctx, 'BARNSTORM', W / 2 + 2, TOP + 16, '#3a1c10', { align: 'center', scale: 3 });
+  text(ctx, 'BARNSTORM', W / 2, TOP + 14, LOGO_INK, { align: 'center', scale: 3 });
+  text(ctx, 'AIR PIRATES OVER THE VALLEY', W / 2, TOP + 48, '#ffd9a8', { align: 'center' });
+  text(ctx, 'DIVE UNDER THEIR FIRE', W / 2, TOP + 60, INK.grey, { align: 'center' });
+  if (blinkOn()) banner([[prompt(), INK.yellow]], 108);
+  if (!cabinet) banner([[input.touch ? 'DRAG TO FLY. DIVE BUTTON' : 'ARROWS FLY. SPACE FIRES. Z DIVES', INK.grey]], 126);
+}
+
+function drawHowTo() {
+  text(ctx, 'HOW TO PLAY', W / 2, 24, INK.cyan, { align: 'center' });
+  const keys = input.touch
+    ? [['FLY', 'DRAG ON THE SCREEN'], ['FIRE', 'WHILE YOU DRAG'], ['DIVE', 'DIVE BUTTON']]
+    : [['FLY', 'ARROWS'], ['FIRE', 'SPACE'], ['DIVE', 'Z, X OR SHIFT']];
+  keys.forEach(([k, v], i) => { text(ctx, k, 36, 40 + i * 10, INK.yellow); text(ctx, v, 84, 40 + i * 10, INK.white); });
+  const rows = [
+    ['HIGH: FIGHT THEIR PLANES.', INK.white],
+    ['WATCH FOR FLAK RINGS.', INK.white],
+    ['', ''],
+    ['LOW: THEIR FIRE GOES OVER YOU.', INK.orange],
+    ['HIT TRUCKS, GUNS AND FUEL.', INK.orange],
+    ['MISS THE WINDMILLS, SILOS', INK.orange],
+    ['AND POWER LINES: FLY THE GAP.', INK.orange],
+    ['', ''],
+    ['DOWN A WHOLE FORMATION', INK.green],
+    ['FOR A CRATE: G GUN, W WINGMAN,', INK.green],
+    ['R REPAIR.', INK.green],
+    ['', ''],
+    ['STOP THE BOMBERS: EACH ONE', INK.red],
+    ['THAT GETS PAST BURNS A FARM.', INK.red],
+  ];
+  rows.forEach(([l, ink], i) => text(ctx, l, W / 2, 80 + i * 10, ink, { align: 'center' }));
+  if (blinkOn()) text(ctx, prompt(), W / 2, 228 + 54, INK.yellow, { align: 'center' });
+}
+
+function drawScores() {
+  text(ctx, 'HIGH SCORES', W / 2, 30, INK.yellow, { align: 'center' });
+  text(ctx, 'RANK', 40, 50, INK.grey);
+  text(ctx, 'SCORE', 156, 50, INK.grey, { align: 'right' });
+  text(ctx, 'NAME', 176, 50, INK.grey);
+  scores.table.forEach((r, i) => {
+    if (i === highlight && !blinkOn(16)) return;
+    const y = 66 + i * 18, ink = i === highlight ? INK.white : ROW_INKS[i];
+    text(ctx, RANKS[i], 40, y, ink);
+    text(ctx, String(r.s), 156, y, ink, { align: 'right' });
+    text(ctx, r.n, 176, y, ink);
+  });
+  if (blinkOn()) text(ctx, prompt(), W / 2, 270, INK.yellow, { align: 'center' });
+}
+
+function drawEntry() {
+  text(ctx, 'YOU MADE THE TOP TEN', W / 2, 40, INK.cyan, { align: 'center' });
+  text(ctx, String(s.score), W / 2, 56, INK.yellow, { align: 'center', scale: 2 });
+  text(ctx, 'ENTER YOUR INITIALS', W / 2, 84, INK.white, { align: 'center' });
+  drawInitials(ctx, entry, ENTRY_AT, { blinkOn: blinkOn(16), touch: input.touch, ink: INK });
+  text(ctx, input.touch ? 'TAP ABOVE OR BELOW A LETTER' : 'UP / DOWN   CHANGE LETTER', W / 2, 170, INK.grey, { align: 'center' });
+  text(ctx, input.touch ? 'TAP ELSEWHERE FOR THE NEXT' : 'RIGHT OR SPACE   NEXT', W / 2, 182, INK.grey, { align: 'center' });
+  text(ctx, 'TIME ' + Math.ceil(entry.timer / 60), W / 2, 210, INK.orange, { align: 'center' });
+}
+
+function drawTally() {
+  const t = s.tally, shown = 300 - s.timer;
+  const lines = [['LANDED. STAGE ' + (s.stage + 1) + ' CLEAR', INK.cyan], ['', INK.white]];
+  if (shown > 30) lines.push(['FARMS SAVED ' + t.farms + ' X ' + PTS.farm + '  ' + t.farmPts, INK.green]);
+  if (shown > 70) lines.push(['SHOT DOWN ' + t.pct + '%  ' + t.pctPts, INK.yellow]);
+  if (shown > 110) lines.push(['REPAIRED +' + t.repaired, INK.white]);
+  if (shown > 150) lines.push(['', INK.white], [s.stage + 1 < STAGES.length ? 'NEXT: ' + STAGES[s.stage + 1].name : 'BACK TO THE VALLEY. FASTER', INK.orange]);
+  banner(lines, 70);
+}
+
+function drawScreen() {
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, W, H);
+  if (mode === 'attract') {
+    if (page === 'title') drawTitle();
+    else if (page === 'howto') drawHowTo();
+    else drawScores();
+    drawHud();
+    return;
+  }
+  if (mode === 'entry') { drawHud(); drawEntry(); return; }
+  drawField();
+  drawHud();
+  const mid = 90;
+  if (mode === 'ready') banner(demo ? [[cabinet ? 'INSERT COIN' : 'DEMO PLAY', INK.yellow]] : [[stageTitle(s.stage), INK.cyan], ['STOP THE AIR PIRATES', INK.yellow]], mid);
+  else if (mode === 'paused') banner([['PAUSED', INK.white], [input.touch ? 'TAP START' : 'PRESS P', INK.grey]], mid);
+  else if (mode === 'over') banner([['GAME OVER', INK.red], [s.p.hp <= 0 ? 'SHOT DOWN OVER ' + STAGES[s.stage].name : '', INK.grey]], mid);
+  else if (s.phase === 'tally' && s.tally) drawTally();
+  else if (note && note.t > 0 && (note.t > 30 || blinkOn(6))) banner([[note.s, note.ink]], 30);
+  if (demo && mode === 'play' && blinkOn()) text(ctx, cabinet ? 'INSERT COIN' : 'DEMO PLAY', W / 2, BOT - 12, INK.yellow, { align: 'center' });
+}
+
+function draw() {
+  drawScreen();
+  if (cabinet) dress(ctx, demo);
+}
+
+// ---------------------------------------------------------------- card art
+
+// The picture on the site's Games page, 320x240: the biplane under a pirate
+// formation, the airship's nose coming in, over the valley.
+function drawCard() {
+  const c = document.createElement('canvas');
+  c.width = 320; c.height = 240;
+  const g = c.getContext('2d');
+  const strip = groundOf(0);
+  g.drawImage(strip, 0, -200); g.drawImage(strip, 0, 0, 80, 440, 240, -200, 80, 440);
+  const A = makeAirship(newGame(() => 0.5)); A.x = 262; A.y = 40;
+  shade(g, SHADOW, A.x + 26, A.y + 34, 22, 56);
+  const V = [[0, 0], [-18, -12], [18, -12], [-36, -24], [36, -24]];
+  for (const [dx, dy] of V) put(g, SPR.fighterShadow, 120 + dx + 12, 130 + dy + 16);
+  for (const [dx, dy] of V) put(g, SPR.fighter[0], 120 + dx, 130 + dy);
+  drawAirship(g, A, 0, new Set());
+  put(g, SPR.meShadow, 140 + 15, 200 + 17); put(g, SPR.me[0], 140, 200);
+  for (const y of [150, 170, 186]) { rect(g, '#fff3a0', 136, y, 1, 4); rect(g, '#fff3a0', 144, y, 1, 4); }
+  rect(g, '#000', 0, 0, 320, 52);
+  text(g, 'BARNSTORM', 162, 10, '#3a1c10', { align: 'center', scale: 4 });
+  text(g, 'BARNSTORM', 160, 8, LOGO_INK, { align: 'center', scale: 4 });
+  return c;
+}
+
+// ---------------------------------------------------------------- loop
+
+const PAGES = { title: [cabinet ? 'demo' : 'howto', cabinet ? 300 : 420], howto: ['demo', 600], scores: ['title', 420] };
+function attractTick() {
+  pageT++;
+  const [next, length] = PAGES[page];
+  if (pageT < length) return;
+  if (next === 'demo') { newRun(true); return; }
+  if (next === 'title') highlight = -1;
+  toAttract(next);
+}
+
+function tick() {
+  clock++;
+  for (const b of bits) { b.x += b.vx; b.y += b.vy; b.vx *= 0.96; b.vy *= 0.96; b.life -= 0.025; }
+  bits = bits.filter(b => b.life > 0);
+  for (const q of pops) { q.t--; q.y -= 0.3; }
+  pops = pops.filter(q => q.t > 0);
+  for (const [k, v] of flashT) { if (v <= 1) flashT.delete(k); else flashT.set(k, v - 1); }
+  if (shake > 0) shake *= 0.85;
+  if (note) note.t--;
+  switch (mode) {
+    case 'attract': attractTick(); break;
+    case 'ready': if (--timer <= 0) { mode = 'play'; if (!demo) propHum(true); } break;
+    case 'play': playTick(); markHits(); break;
+    case 'over': if (--timer <= 0) afterOver(); break;
+    case 'entry': if (--entry.timer <= 0) saveEntry(); break;
+  }
+}
+// Whatever was hit shows white for a few frames.
+let lastHits = new Map();
+function markHits() {
+  for (const e of s.enemies) { if (lastHits.has(e) && lastHits.get(e) > e.hp) flashT.set(e, 5); lastHits.set(e, e.hp); }
+  if (s.airship) for (const q of s.airship.parts) { if (lastHits.has(q) && lastHits.get(q) > q.hp) flashT.set(q, 5); lastHits.set(q, q.hp); }
+  if (lastHits.size > 400) lastHits = new Map();
+}
+
+// A fixed 60 ticks a second whatever the display's refresh rate.
+let acc = 0, lastT = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (!lastT) lastT = now;
+  acc += Math.min(100, now - lastT);
+  lastT = now;
+  while (acc >= TICK_MS) { tick(); acc -= TICK_MS; }
+  draw();
+}
+requestAnimationFrame(frame);
+
+// Read-only view for the page checks, plus shortcuts so a check can reach the
+// later screens without playing a whole game.
+window.__barnstorm = {
+  get cabinet() { return cabinet; },
+  get mode() { return mode; },
+  get page() { return page; },
+  get demo() { return demo; },
+  get score() { return s.score; },
+  get hp() { return s.p.hp; },
+  get alt() { return s.p.a; },
+  get x() { return s.p.x; },
+  get y() { return s.p.y; },
+  get shots() { return s.shots.length; },
+  get stage() { return s.stage; },
+  get phase() { return s.phase; },
+  attract(p) { toAttract(p); },
+  quiet() { s.air = []; s.next = 0; s.enemies = []; s.bullets = []; s.bursts = []; s.ground = s.ground.filter(g => g.gy > s.scroll + 600); },
+  bulletHere() { s.bullets.push({ x: s.p.x, y: s.p.y - 30, vx: 0, vy: 2.4 }); },
+  windmillHere() { s.ground.push({ kind: 'windmill', gy: s.scroll - (s.p.y - 30 - TOP), x: s.p.x }); },
+  toAirship() { s.air = []; s.next = 0; s.enemies = []; s.scroll = STAGES[s.stage].length - 1; },
+  endGame(score) { demo = false; s.score = score; mode = 'over'; timer = 1; },
+};
+window.__arcade = { card: drawCard };
+})();
+</script>
+</body>
+</html>

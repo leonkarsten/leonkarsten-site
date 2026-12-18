@@ -1,0 +1,12 @@
+{
+  "name": "Barnstorm",
+  "slug": "barnstorm",
+  "summary": "A 1930s biplane against a gang of air pirates over farm country. Fight their planes high, or dive to treetop height where their fire passes over you, and mind the windmills. Stop the bombers before they reach the farms.",
+  "app": "/play/barnstorm/",
+  "image": "/play/barnstorm/card.png",
+  "live": true,
+  "tags": [
+    "shooter",
+    "keyboard or touch"
+  ]
+}
