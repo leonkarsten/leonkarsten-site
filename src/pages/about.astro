@@ -3,7 +3,7 @@ import Base from '../layouts/Base.astro';
 import PageHead from '../components/PageHead.astro';
 ---
 
-<Base title="About" section="about" description="What this site is, what it isn't, and how to get in touch.">
+<Base title="About" section="about" description="What this site is, what it isn't, and how it's built.">
   <PageHead eyebrow="About" title="A workshop, not a portfolio">
     This site is a place to put things I've made and things I've learned, so that other people can use them.
   </PageHead>
@@ -35,12 +35,12 @@ import PageHead from '../components/PageHead.astro';
       <h2>How it's built</h2>
       <p>
         The site is static and hosted on GitHub Pages. The tools and games run entirely in your
-        browser. The only thing counted is page views;
-        there are no accounts and nothing you do here is uploaded anywhere.
+        browser. There are no accounts and no analytics, and nothing you do here is uploaded
+        anywhere.
       </p>
-
-      <h2 id="contact">Contact</h2>
-      <p>[Add a contact method here — an email alias, a form service, or a link.]</p>
+      {/* Contact: hidden on 19 Dec 2026 until Leon picks a method (email alias, form
+          service or link). To bring it back, add an <h2 id="contact">Contact</h2> section
+          here and the "Contact" link in Footer.astro (href="/about/#contact"). */}
     </div>
   </section>
 </Base>

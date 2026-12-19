@@ -16,7 +16,7 @@ Design mockups: the Claude Design canvas "leonkarsten.com mockups".
 
 ```
 src/
-  pages/            routes (index, tools, games, writing, guides, about, rss, 404)
+  pages/            routes (index, tools, games, writing, guides, about, rss, sitemap, 404)
   layouts/Base.astro
   components/       Nav, Footer, Ribbon, SectionCard, PageHead, EntryList
   content/

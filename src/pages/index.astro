@@ -167,6 +167,16 @@ const count = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` : 
     flex-direction: column;
     gap: 22px;
   }
+  /* The ribbon runs behind the hero, and on a wide screen its red band sits
+     right under this line: red text on it could not be seen (19 Dec 2026).
+     A navy label reads on every band and on the paper. */
+  .hero .eyebrow {
+    align-self: flex-start;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--navy);
+    color: var(--paper-2);
+  }
   .hero h1 {
     font-size: clamp(44px, 7vw, 72px);
     max-width: 640px;

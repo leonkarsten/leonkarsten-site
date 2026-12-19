@@ -1,0 +1,112 @@
+<!doctype html>
+<!--
+  The picture a shared link shows (public/og.png, 1200 x 630). Not a page of
+  the site: it is opened only to take that one screenshot. The ribbon is the
+  hero's (src/components/Ribbon.astro), still, with clean edges and no wear.
+  To make the picture again after changing this file, see "Share picture" in
+  docs/handover.md.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Righteous&family=Inter:wght@500;600&display=block"
+      rel="stylesheet"
+    />
+    <style>
+      html,
+      body {
+        margin: 0;
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+        background: #f6ecd8;
+      }
+      svg {
+        position: absolute;
+        inset: 0;
+        width: 1200px;
+        height: 630px;
+      }
+      .copy {
+        position: absolute;
+        left: 72px;
+        top: 64px;
+        display: flex;
+        flex-direction: column;
+        gap: 26px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        font-family: 'Righteous', sans-serif;
+        font-size: 34px;
+        color: #2a241f;
+      }
+      .mark {
+        display: flex;
+        gap: 4px;
+        height: 40px;
+        align-items: flex-end;
+      }
+      .mark span {
+        width: 9px;
+        border-radius: 3px;
+      }
+      .mark span:nth-child(1) { height: 40px; background: #1b3a5c; }
+      .mark span:nth-child(2) { height: 31px; background: #3c8d9e; }
+      .mark span:nth-child(3) { height: 23px; background: #f2994a; }
+      .mark span:nth-child(4) { height: 14px; background: #e8542f; }
+      h1 {
+        margin: 0;
+        font-family: 'Righteous', sans-serif;
+        font-weight: 400;
+        font-size: 92px;
+        line-height: 1.04;
+        color: #1b3a5c;
+      }
+      p {
+        margin: 0;
+        font-family: 'Inter', sans-serif;
+        font-weight: 600;
+        font-size: 30px;
+        color: #2a241f;
+      }
+      .address {
+        position: absolute;
+        /* top right, on clear paper: over the ribbon it ran off the last band */
+        right: 72px;
+        top: 68px;
+        font-family: 'Inter', sans-serif;
+        font-weight: 600;
+        font-size: 28px;
+        color: #4a413a;
+      }
+    </style>
+  </head>
+  <body>
+    <svg viewBox="0 0 1200 630" aria-hidden="true">
+      <g fill="none" stroke-width="50" stroke-linecap="butt" transform="translate(-20 250)">
+        <path d="M -120 470 C 240 470 400 300 640 330 C 880 360 1000 120 1400 40" stroke="#e8542f" transform="translate(0 -144)" />
+        <path d="M -120 470 C 240 470 400 300 640 330 C 880 360 1000 120 1400 40" stroke="#f2994a" transform="translate(0 -96)" />
+        <path d="M -120 470 C 240 470 400 300 640 330 C 880 360 1000 120 1400 40" stroke="#f7c78e" transform="translate(0 -48)" />
+        <path d="M -120 470 C 240 470 400 300 640 330 C 880 360 1000 120 1400 40" stroke="#f6e3bb" />
+        <path d="M -120 470 C 240 470 400 300 640 330 C 880 360 1000 120 1400 40" stroke="#7db9c1" transform="translate(0 48)" />
+        <path d="M -120 470 C 240 470 400 300 640 330 C 880 360 1000 120 1400 40" stroke="#3c8d9e" transform="translate(0 96)" />
+        <path d="M -120 470 C 240 470 400 300 640 330 C 880 360 1000 120 1400 40" stroke="#1b3a5c" transform="translate(0 144)" />
+      </g>
+    </svg>
+    <div class="copy">
+      <div class="brand">
+        <span class="mark"><span></span><span></span><span></span><span></span></span>
+        <span>leon karsten</span>
+      </div>
+      <h1>Things I like,<br />built to be used.</h1>
+      <p>Browser tools · retro games · writing · guides</p>
+    </div>
+    <div class="address">leonkarsten.com</div>
+  </body>
+</html>

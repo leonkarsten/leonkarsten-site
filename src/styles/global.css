@@ -11,7 +11,8 @@
   --ink: #2a241f;
   --ink-soft: #4a413a;
   --ink-muted: #6b6055;
-  --ink-faint: #857a6e;
+  /* dates, tags and captions: 4.7:1 on paper, 5.1:1 on cards (was #857a6e, 3.6:1) */
+  --ink-faint: #72675b;
 
   /* the stripes */
   --navy: #1b3a5c;

@@ -12,6 +12,11 @@ interface Props {
   section?: 'tools' | 'games' | 'writing' | 'guides' | 'about';
   /** a tool's own tab icon, by name under /icons ('sankey-studio'); the site's otherwise */
   icon?: string;
+  /**
+   * the picture a shared link shows, a path under /public, 1200 x 630.
+   * The site's own (public/og.png, made from scripts/og-image.html) otherwise.
+   */
+  image?: string;
 }
 
 const {
@@ -20,11 +25,14 @@ const {
   theme = 'print',
   section,
   icon,
+  image = '/og.png',
 } = Astro.props;
 
 const siteName = 'leon karsten';
 const fullTitle = title === siteName ? siteName : `${title} · ${siteName}`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
+// Chat apps and social sites want the picture's whole address, not a path.
+const shareImage = new URL(image, Astro.site);
 ---
 
 <!doctype html>
@@ -47,6 +55,13 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <meta property="og:url" content={canonical} />
+    <meta property="og:site_name" content={siteName} />
+    <meta property="og:image" content={shareImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="leon karsten: browser tools, retro games, writing and guides." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
     <meta name="theme-color" content={theme === 'night' ? '#130b30' : '#f6ecd8'} />
     <link rel="alternate" type="application/rss+xml" title="leon karsten — writing" href="/rss.xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />

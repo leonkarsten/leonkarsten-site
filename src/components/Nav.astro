@@ -102,4 +102,17 @@ const items = [
   .links a[aria-current='page'] {
     border-bottom-color: var(--red);
   }
+  /* On a phone the five links are wider than the screen at the desktop gap,
+     and About dropped to a line of its own (19 Dec 2026). Here they share one
+     row, spread from edge to edge; the negative margin lines the first and
+     last words up with the stripe below. */
+  @media (max-width: 480px) {
+    .links {
+      flex-wrap: nowrap;
+      justify-content: space-between;
+      gap: 0;
+      width: calc(100% + 8px);
+      margin: 0 -4px;
+    }
+  }
 </style>

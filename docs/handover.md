@@ -1,6 +1,6 @@
 # leonkarsten.com — handover
 
-Last updated: 2026-12-12. Keep this file current: it is the shared state between
+Last updated: 2026-12-19. Keep this file current: it is the shared state between
 Claude (chat), Claude Code and Leon.
 
 ## What it is
@@ -60,8 +60,36 @@ Nothing personal: interests, facts, instructions, coaching, experiences only.
   screenshots or unit sprites, and the footer says it is unaffiliated. Art pixels stay whole CSS
   pixels at every width (`--px` per breakpoint), checked at 14 widths from 320 to 1280.
   Astro drops a space between text and a link that starts a new line: keep such links on one line.
-- **Content:** one draft post and one draft guide, both `draft: true` placeholders. About page
-  has a bracketed contact placeholder.
+- **Content:** one draft post and one draft guide, both `draft: true` placeholders.
+- **Site polish (19 Dec 2026), merged to `main` and pushed the same day.** Six things a review of the live site found, each checked in the
+  preview at 2560, 1280, 500, 480, 393, 375, 360 and 320 wide:
+  - **Contact is hidden.** The live About page showed the bracketed placeholder to visitors, and
+    the footer linked to it. The section and the footer link are gone until Leon picks a method;
+    a comment in `src/pages/about.astro` says how to bring both back.
+  - **Home label.** "A personal workshop" was red text, and on a wide screen the ribbon's red band
+    sits right under it, so it could not be seen. It is now a navy label with cream text
+    (`.hero .eyebrow` in `src/pages/index.astro`), which reads on every band. Other pages' labels
+    are unchanged: they sit on plain paper.
+  - **Phone menu.** At the desktop gap the five links are wider than a phone, so About dropped to
+    its own line on every page. Up to 480 px wide they now share one row, spread edge to edge
+    (`src/components/Nav.astro`). At 320 px the words are 13 px apart: no room for a sixth link
+    without a rethink.
+  - **About, "How it's built".** It said page views were counted; nothing on the site counts
+    anything. It now says there are no accounts and no analytics. If a counter is ever added
+    (open task 6), change that line in the same commit. The draft post `hello-world.md` still
+    says "a simple page count"; fix it if that post is ever published.
+  - **Share picture, sitemap, robots.** `Base.astro` now sends `og:image` (`public/og.png`, 1200 x
+    630), its size and alt text, `og:site_name` and `twitter:card`. A page can pass its own
+    picture with the new `image` prop. `src/pages/sitemap.xml.ts` writes `/sitemap.xml` at build
+    time from the collections (43 addresses on 19 Dec; drafts stay out; the tool apps and games
+    are in it), with no new package, and `public/robots.txt` points to it. See "Share picture".
+  - **Faint text.** `--ink-faint` (dates, tags, captions) went from `#857a6e` (3.6:1 on paper) to
+    `#72675b` (4.7:1 on paper, 5.1:1 on cards). The night theme's value already passed. The
+    design-thinking guide's figure still has `#857a6e` written into its SVG; left alone.
+
+  Still to do after it goes live: share a link in WhatsApp or another chat app to see the picture
+  (apps keep the old preview for a while), and give `https://leonkarsten.com/sitemap.xml` to
+  Google Search Console if Leon uses it. Not checked on a real phone.
 - **Livia Karsten on About (8 Nov, spacing fixed 14 Nov):** `/about/#livia-karsten` links to
   liviakarsten.com (`rel="me"`) and liviakarsten.co.za; footer links to liviakarsten.com. The two
   inline links sit on one source line with the text before them, per the Astro spacing note above.
@@ -258,8 +286,9 @@ the same path collide in Astro.
 ## Open tasks, in rough priority
 
 1. ~~HTTPS~~ done 2 Nov (certificate issued, Enforce HTTPS on).
-2. **Contact method** on `/about/` (replace the bracketed placeholder). Leon to decide:
-   email alias, form service, or link.
+2. **Contact method** on `/about/`. Leon to decide: email alias, form service, or link. The
+   section and the footer's Contact link are hidden until then (19 Dec, see "Site polish"); the
+   comment in `src/pages/about.astro` says where both go back.
 3. **First real post and guide.** Edit the placeholders in `src/content/writing/` and
    `src/content/guides/`, set `draft: false` when Leon approves. The guide should be drafted from
    the Sankey Studio README.
@@ -290,7 +319,8 @@ the same path collide in Astro.
    - The arcade repo (`Documents/leonkarsten-arcade`) has no GitHub remote yet.
    The "How these are made" box links to Writing, which has no build notes yet.
 6. Optional: raise DNS TTLs from 600 to 3600 once everything is stable; add a privacy-respecting
-   page counter (Plausible or GoatCounter), never Google Analytics.
+   page counter (Plausible or GoatCounter), never Google Analytics. About says "no analytics"
+   since 19 Dec: change that line when a counter goes in.
 7. **Statement Studio** (4 Dec): Leon to read the draft guide and set `draft: false`; check the IFRS
    Interpretations Committee's December 2026 agenda decision on income from cash and cash
    equivalents first. Later, each with its own plan: the brief's §10 extras (pre-2027 layout,
@@ -302,6 +332,20 @@ the same path collide in Astro.
    if wanted. Still unchecked in the guide's
    references: the Burke & Miller (1999) DOI, Kent's (1964) page range, the publisher details for
    Klein (1998) and Tetlock & Gardner (2015).
+
+## Share picture
+
+`public/og.png` is a screenshot of `scripts/og-image.html` (the home headline over the ribbon,
+still and with clean edges). After changing that file, make the picture again from the repo's
+folder in PowerShell, then look at it:
+
+```powershell
+& "C:\Program Files\Google\Chrome\Application\chrome.exe" --headless=new --hide-scrollbars --window-size=1200,630 --force-device-scale-factor=1 --virtual-time-budget=8000 --user-data-dir="$env:TEMP\og-profile" --screenshot="$PWD\public\og.png" "file:///$($PWD.Path -replace '\\','/')/scripts/og-image.html"
+```
+
+It needs the internet once, for the two fonts. The file in the repo was also squeezed with sharp
+(palette PNG, about 67 KB down to 20 KB); that step is optional. Keep text off the ribbon: the
+address ran off the last band when it sat bottom right.
 
 ## Things that bit us (so they don't again)
 
